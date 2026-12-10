@@ -78,6 +78,39 @@ def cases():
         yield f"dcg14_gbrg_codec{codec}", dcg, 14, 2, 32, codec
 
 
+
+
+def lossy_cases():
+    """Live VL: name, raw, bits, cfa, tile, steps, white, frame_crc.
+
+    <name>.decoded holds the expected decoder output."""
+    rng = np.random.default_rng(20261210)
+    yy, xx = np.mgrid[0:96, 0:148]
+
+    def sensor(bits, gain, read_var, black):
+        top = (1 << bits) - 1
+        mean = black + (top * 1.15 - black) * (0.5 + 0.5 * np.sin(xx / 21.0) * np.cos(yy / 17.0)) ** 2
+        mean[40:60, 70:110] = black + 2  # dark patch inside brighter surroundings
+        noisy = mean + rng.normal(size=mean.shape) * np.sqrt(read_var + gain * (mean - black))
+        return np.clip(noisy, 0, top).astype(np.uint16)
+
+    def case(name, bits, cfa, tile, gain, read_var, black, white, q=1.0, crc=True):
+        return (name, sensor(bits, gain, read_var, black), bits, cfa, tile,
+                craw.noise_steps(gain, read_var, black, bits, q), white, crc)
+
+    yield case("vl_iso50_10", 10, 2, 128, 0.0125, 0.38, 64, 1023)
+    yield case("vl_iso4653_10", 10, 2, 32, 1.1633, 6.0, 64, 1023)
+    yield case("vl_small_12_tile20", 12, 1, 20, 0.6, 9.0, 256, 4095, 1.5, False)
+    yield case("vl_dcg14", 14, 2, 128, 0.35, 20.0, 1024, 15424)
+    yield case("vl_wide_16", 16, 3, 40, 40.0, 900.0, 4096, 0)
+    yield case("vl_lossless_10", 10, 0, 128, 0.0, 0.0, 64, 0)
+    yield ("vl_noise_16_stored", rng.integers(0, 65536, (22, 34), dtype=np.uint16), 16, 0, 5, [(0, 2)], 0, True)
+    rgb = sensor(10, 0.5, 3.0, 64)[:, :144]
+    rgb[1::2, 1::2] = 0
+    yield "vl_rgb_10", rgb, 10, 4, 20, craw.noise_steps(0.5, 3.0, 64, 10), 1023, True
+    yield "vl_one_column", sensor(10, 0.5, 3.0, 64)[:38, :2], 10, 0, 7, craw.noise_steps(0.5, 3.0, 64, 10), 1023, True
+
+
 def main(out_dir):
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -93,6 +126,22 @@ def main(out_dir):
         (out / f"{name}.payload").write_bytes(payload)
         manifest.append({"name": name, "width": raw.shape[1], "height": raw.shape[0],
                          "bit_depth": bits, "cfa": cfa, "tile": tile, "codec": codec, "frame_crc": int(frame_crc), "pfor": int(pfor),
+                         "rice_init": craw.default_rice_init(bits),
+                         "payload_sha256": hashlib.sha256(payload).hexdigest(),
+                         "payload_size": len(payload), "raw_size": raw.nbytes})
+        print(f"{name:24s} {raw.nbytes:7d} -> {len(payload):7d}  "
+              f"({16 * len(payload) / raw.nbytes:.2f} bpp)")
+    for name, raw, bits, cfa, tile, steps, white, frame_crc in lossy_cases():
+        payload = craw.encode_frame(raw, bits, cfa, tile, codec=6, frame_crc=frame_crc, steps=steps, white=white)
+        back, _ = craw.decode_frame(payload)
+        limit = max([1] + [s for _, s in steps])
+        assert np.abs(back.astype(int) - raw).max() <= limit // 2, name
+        (out / f"{name}.raw").write_bytes(raw.astype("<u2").tobytes())
+        (out / f"{name}.decoded").write_bytes(back.astype("<u2").tobytes())
+        (out / f"{name}.payload").write_bytes(payload)
+        manifest.append({"name": name, "width": raw.shape[1], "height": raw.shape[0],
+                         "bit_depth": bits, "cfa": cfa, "tile": tile, "codec": 6, "frame_crc": int(frame_crc),
+                         "pfor": 0, "white": white, "steps": " ".join(f"{a}:{b}" for a, b in steps),
                          "rice_init": craw.default_rice_init(bits),
                          "payload_sha256": hashlib.sha256(payload).hexdigest(),
                          "payload_size": len(payload), "raw_size": raw.nbytes})

@@ -1,0 +1,3 @@
+vectors/*.raw binary
+vectors/*.decoded binary
+vectors/*.payload binary
