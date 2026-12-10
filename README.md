@@ -64,8 +64,9 @@ menu shortcut and Open With registration. Installers do not run tests.
 - Historical reports: Fast produced 3.6–5.0 bits/pixel on selected phone footage;
   earlier MT6878 reports quote 650–700 MPix/s. These are configuration-specific
   figures, not sustained recording or JPEG XL superiority guarantees.
-- Current display names: 1 Balanced, 2 Live v1 — Legacy, 3 Live,
-  4 Compact — Offline. IDs and historical metadata names remain compatible.
+- For new recordings: 3 Live (fastest), 5 Dense (smallest lossless files) and
+  6 Live VL (lossy). 1 Balanced, 2 Live v1 and 4 Compact are deprecated but stay
+  readable. IDs and historical metadata names remain compatible.
 - [Evidence, codec registry and limits](BENCHMARKS.md) ·
   [reproducible CRAW/JPEG XL comparison](bench/comparison/README.md).
 
@@ -92,15 +93,15 @@ Apache-2.0 (code). See [NOTICE](NOTICE).
 
 | ID | Display name | Historical names / aliases |
 |---:|---|---|
-| 1 | **CRAW Balanced** | CRAW-Fast, Fast |
-| 2 | **CRAW Live v1 — Legacy** | CRAW-Live, CRAW-Live v1, Live v1 |
+| 1 | **CRAW Balanced — Legacy** (deprecated) | CRAW Balanced, CRAW-Fast, Fast |
+| 2 | **CRAW Live v1 — Legacy** (deprecated) | CRAW-Live, CRAW-Live v1, Live v1 |
 | 3 | **CRAW Live** | CRAW-Live v2, Live v2 |
-| 4 | **CRAW Compact — Offline** | CRAW-Compact, Desktop Compact |
+| 4 | **CRAW Compact — Legacy** (deprecated) | CRAW-Compact, Compact — Offline, Desktop Compact |
 | 5 | **CRAW Dense** | — |
 
 These are display names. Codec IDs, encoded bytes, saved numeric preferences
 and legacy metadata strings retain their existing meanings. Existing recordings
 are not rewritten. Historical benchmark reports keep their original labels;
-use the IDs to match them to this table. Balanced describes the intended
-size/CPU tradeoff, not a guarantee of the smallest files. Live is the current
-recording choice; Live v1 is retained for compatibility and Compact is offline.
+use the IDs to match them to this table. New recordings use Live, Dense or Live VL.
+Deprecated codecs stay readable for good; another codec beats each of them (see
+the Spec's BENCHMARKS.md).
