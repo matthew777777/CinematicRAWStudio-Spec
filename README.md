@@ -94,6 +94,7 @@ Apache-2.0 (code). See [NOTICE](NOTICE).
 | 2 | **CRAW Live v1 — Legacy** | CRAW-Live, CRAW-Live v1, Live v1 |
 | 3 | **CRAW Live** | CRAW-Live v2, Live v2 |
 | 4 | **CRAW Compact — Offline** | CRAW-Compact, Desktop Compact |
+| 5 | **CRAW Dense** | — |
 
 These are display names. Codec IDs, encoded bytes, saved numeric preferences
 and legacy metadata strings retain their existing meanings. Existing recordings

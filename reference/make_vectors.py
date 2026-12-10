@@ -77,6 +77,22 @@ def cases():
     for codec in (1, 2, 3, 4):
         yield f"dcg14_gbrg_codec{codec}", dcg, 14, 2, 32, codec
 
+    # Dense: every CFA, RGB cells, short blocks and tiles, all sample widths,
+    # 15/16-bit modular differences, escapes, stored tiles.
+    for cfa in range(4):
+        yield f"dense_scene10_cfa{cfa}", scene, 10, cfa, 128, 5, cfa != 0
+    yield "dense_scene14_tile20", (scene.astype(np.uint32) * 16 + (xx * 5 + yy * 11) % 16).astype(np.uint16), 14, 2, 20, 5
+    yield "dense_scene16_tile31", (scene.astype(np.uint32) * 64 + (xx * 5 + yy * 11) % 64).astype(np.uint16), 16, 1, 31, 5
+    yield "dense_noise12_tile20", rng.integers(0, 4096, (40, 56), dtype=np.uint16), 12, 1, 20, 5
+    yield "dense_rgb", craw.rgb_to_cells(rgb), 10, 4, 128, 5, False
+    yield "dense_rgb_tile20", craw.rgb_to_cells(rgb), 10, 4, 20, 5
+    yield "dense_edges16_tile5", np.where(rng.random((22, 34)) < 0.5, 0, 65535).astype(np.uint16), 16, 3, 5, 5
+    yield "dense_flat", np.full((18, 70), 512, np.uint16), 10, 0, 32, 5
+    yield "dense_escape16", escape, 16, 0, 32, 5
+    yield "dense_dcg14_gbrg", dcg, 14, 2, 32, 5
+    for bits in (1, 14, 15, 16):
+        yield f"dense_bits{bits}", np.full((18, 70), (1 << bits) - 1, np.uint16), bits, bits % 4, 32, 5
+
 
 
 

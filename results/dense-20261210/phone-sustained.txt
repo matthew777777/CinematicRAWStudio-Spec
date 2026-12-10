@@ -1,0 +1,9 @@
+codec 3 x3: fps all 97.4 first10 65.7 last10 103.3  payload 6.92 MB -> 208 MB/s at 30 fps
+  temperature: 317
+codec 1 x3: fps all 58.0 first10 51.0 last10 62.8  payload 6.89 MB -> 207 MB/s at 30 fps
+  temperature: 326
+codec 5 x3: fps all 54.5 first10 53.9 last10 52.8  payload 5.42 MB -> 163 MB/s at 30 fps
+  temperature: 334
+codec 5 x4: fps all 55.1 first10 44.2 last10 62.8  payload 8.69 MB -> 261 MB/s at 30 fps
+codec 5 x3: fps all 54.2 first10 53.5 last10 53.6  payload 5.42 MB -> 163 MB/s at 30 fps
+  temperature: 351

@@ -187,7 +187,8 @@ Platform execution has not yet been verified for these installer changes.
 After installing the updated tools:
 
 ```sh
-craw compact in.craw out.craw
+craw compact in.craw out.craw              # Compact, opens in every reader since codec 4
+craw compact --codec 5 in.craw out.craw    # Dense, about 11% smaller; needs codec 5 readers
 craw verify out.craw
 craw mount out.craw
 ```
