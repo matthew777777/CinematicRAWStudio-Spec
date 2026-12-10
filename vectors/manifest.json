@@ -870,6 +870,21 @@
     "raw_size": 2520
   },
   {
+    "name": "dense_thumbnail_rgb8",
+    "width": 120,
+    "height": 90,
+    "bit_depth": 8,
+    "cfa": 4,
+    "tile": 128,
+    "codec": 5,
+    "frame_crc": 0,
+    "pfor": 0,
+    "rice_init": 4,
+    "payload_sha256": "b044ff35d0a34f8bd08b88db243953a40ee7ec028b37aa54b7289675d7afab51",
+    "payload_size": 3743,
+    "raw_size": 21600
+  },
+  {
     "name": "vl_iso50_10",
     "width": 148,
     "height": 96,

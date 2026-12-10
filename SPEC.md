@@ -85,22 +85,30 @@ or corrupt chunk.
 
 ```
 i64  timestamp_ns      of the frame shown
-u8[] JPEG              baseline, 8-bit, 3 components, to end of chunk
+u8[] picture           JPEG or CRAW RGB, to end of chunk
 ```
 
-Lets galleries and file browsers show a take without decoding RAW. The JPEG is
-sRGB and already upright: readers apply no orientation.
+Lets galleries and file browsers show a take without decoding RAW. The picture is
+sRGB and already upright: readers apply no orientation. Its first bytes give the form:
+
+- `FF D8`: a JPEG, baseline, 8-bit, 3 components. Any image library reads it.
+- `01`-`06`: a codec payload (§3) with `cfa = 4` (§3.8) and `bit_depth = 8`. The
+  samples are the sRGB values 0-255 themselves, without a black level. Any CRAW
+  decoder returns them, so no JPEG library is needed. Codec 5 is recommended.
+
+Readers skip a form they do not know. A writer may store both for the same frame,
+the JPEG first.
 
 - Writers should store one THMB **between META and the first FRAM**. A reader
   then finds it by walking chunks from offset 16 and can stop at the first
   `FRAM`, without seeking or reading the index. 480 pixels on the long side is
-  enough (about 30 KB).
+  enough (about 30 KB as JPEG, 200-300 KB as lossless CRAW RGB).
 - More THMB chunks may follow for scrubbing. The first one represents the take.
 - It is optional: takes without one need a frame decoded. Readers must accept a
   THMB anywhere after META, and ignore one with a bad CRC.
 
-The app that records makes the picture; CRAW libraries store and return its
-bytes unchanged. `examples/android/CrawPreview.kt` is a complete reader in one file.
+The app that records makes the picture. CRAW libraries store and return a JPEG
+unchanged, and encode and decode the CRAW RGB form. `examples/android/CrawPreview.kt` is a complete reader in one file.
 
 ---
 

@@ -92,6 +92,10 @@ def cases():
     yield "dense_dcg14_gbrg", dcg, 14, 2, 32, 5
     for bits in (1, 14, 15, 16):
         yield f"dense_bits{bits}", np.full((18, 70), (1 << bits) - 1, np.uint16), bits, bits % 4, 32, 5
+    # A THMB picture (SPEC 1.5): sRGB values, 8 bit, odd height.
+    ty, tx, tc = np.mgrid[0:45, 0:60, 0:3]
+    picture = ((tx * 3 + ty * 2 + tc * 25 + (tx * 5 + ty * 11 + tc * 7) % 8) % 256).astype(np.uint16)
+    yield "dense_thumbnail_rgb8", craw.rgb_to_cells(picture), 8, 4, 128, 5, False
 
 
 
