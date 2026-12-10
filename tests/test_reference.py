@@ -85,6 +85,20 @@ class RoundTrip(unittest.TestCase):
         with self.assertRaises(Exception):
             craw.decode_frame(bytes(p))
 
+    def test_thumbnail(self):
+        jpeg = b"\xff\xd8 picture \xff\xd9"
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "t.craw")
+            for embed in (False, True):
+                w = craw.Writer(path, {})
+                if embed:
+                    w.add_thumbnail(5, jpeg)
+                    with self.assertRaises(ValueError):
+                        w.add_thumbnail(5, b"png")
+                w.add_frame(np.zeros((4, 4), np.uint16), 5, 10, 0)
+                w.close()
+                self.assertEqual(craw.read_thumbnail(path), jpeg if embed else None)
+
     def test_container_and_recovery(self):
         raw = (np.arange(32 * 32, dtype=np.uint16).reshape(32, 32) * 3) % 1024
         with tempfile.TemporaryDirectory() as d:
