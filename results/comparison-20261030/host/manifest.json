@@ -132,6 +132,6 @@
   ],
   "driver_sha256": "92586a19073191cfb57283f2843022e7cd6aabb70f7230cb1eafcfec51ffa565",
   "native_source_sha256": "5667eea6d6f571aa86ae7e480d0b8d41291a6746d9bd213a3868a971591d89fe",
-  "invocation": "bench/comparison/run.py --binary /tmp/crs-comparison-host/craw_compare --takes /Users/monikamalinowska/Downloads/IMG_20261027_124350_527_VID.craw /Users/monikamalinowska/Downloads/IMG_20261027_124417_257_VID.craw --jxl-source /Users/monikamalinowska/AndroidStudioProjects/RawLens/third_party/libjxl --out results/comparison-20261030/host --work /tmp/craw-comparison-inputs --reps 5 --warmups 1 --samples 3 --threads 1 4",
+  "invocation": "bench/comparison/run.py --binary /tmp/crs-comparison-host/craw_compare --takes ~/Downloads/IMG_20261027_124350_527_VID.craw ~/Downloads/IMG_20261027_124417_257_VID.craw --jxl-source /path/to/libjxl --out results/comparison-20261030/host --work /tmp/craw-comparison-inputs --reps 5 --warmups 1 --samples 3 --threads 1 4",
   "device": null
 }

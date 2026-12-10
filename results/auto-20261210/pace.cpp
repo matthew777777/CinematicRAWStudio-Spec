@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Does the MP/s measurement predict a paced recording? N workers, a queue of six
-// frames that drops when full, and a source at a fixed frame rate (RawLens's arrangement).
+// frames that drops when full, and a source at a fixed frame rate (a recorder's arrangement).
 // args: frame.raw width height workers seconds
 #include <craw/AutoCodec.h>
 #include <craw/Encoder.h>

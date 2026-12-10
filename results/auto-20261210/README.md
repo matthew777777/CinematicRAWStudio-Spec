@@ -28,7 +28,7 @@ size, light or ISO, so one measurement can predict other recordings.
 ## Does the measurement predict a recording?
 
 `pace.cpp`: three encode workers, a queue of six frames that drops when full, and
-a source at a fixed rate for 6 s (RawLens's arrangement), 4080x3060, same phone,
+a source at a fixed rate for 6 s (a recorder's arrangement), 4080x3060, same phone,
 raised thread priority. `craw::measureCodecSpeeds(3)` ran first.
 
 | codec | measured | frame time predicted / real (no drops) | no drops up to | first drops at |
@@ -49,4 +49,4 @@ same bytes with 20-25 % fewer CPU cycles (Apple M1, four real frames, 10 and 14 
 
 Limits: one phone, short runs from memory. Camera, preview, audio, storage and long
 heating were not running, so a recorder should also watch its queue and switch to
-Live when it fills (RawLens does). Footage is not included.
+Live when it fills. Footage is not included.

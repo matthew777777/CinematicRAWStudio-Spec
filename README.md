@@ -12,10 +12,9 @@ DaVinci Resolve and other editors. Apache-2.0.
 | repo | what it is |
 |------|-----------|
 | **CinematicRAWStudio-Spec** (this) | format spec, Python reference, golden vectors, device benchmark harness, installers and helper scripts |
-| [CinematicRAWStudio-Encoder](https://github.com/matthew777777/CinematicRAWStudio-Encoder) | C++20 encoder + streaming writer (used by RawLens on Android), `craw_enc`, `craw_bench` |
+| [CinematicRAWStudio-Encoder](https://github.com/matthew777777/CinematicRAWStudio-Encoder) | C++20 encoder + streaming writer, `craw_enc`, `craw_bench` |
 | [CinematicRAWStudio-Decoder](https://github.com/matthew777777/CinematicRAWStudio-Decoder) | C++20 decoder + reader, `craw_dec`, `craw2dng`, `craw_mount`, FSKit module |
 | [CinematicRAWStudio-TUI](https://github.com/matthew777777/CinematicRAWStudio-TUI) | `craw-tui`: terminal browser, grading and renderer (ProRes, DNxHR, HEVC, H.264, AV1, CinemaDNG) |
-| RawLens (Android app) | records `.craw` via the encoder (GPL-3.0-or-later app; the CRAW libraries are Apache-2.0) |
 | [CinematicRAWStudio-Android](https://github.com/matthew777777/CinematicRAWStudio-Android) | first-party Android player/editor and CinemaDNG/video export |
 
 ## Install all desktop tools

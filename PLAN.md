@@ -7,9 +7,9 @@
 | 3 | Spec v0.2: block-adaptive Rice (per-pixel adaptive v0.1 was serial-bound on phones) | done, draft |
 | 4 | C++ encoder / clean-room decoder bit-exact vs reference | done |
 | 5 | Speed: NEON extract/MED/block sums, quad code-word puts, parallel CRC, zero-copy commit, big-core pinning, MT decode | done for this device (numbers below) |
-| 6 | RawLens integration: CRS replaced by .CRAW (JNI, recorder, burst, reader), on-device round-trip test | done; short Camera2 tests reported in RawLens; sustained full recorder acceptance pending |
+| 6 | Android app integration (JNI, recorder, burst, reader), on-device round-trip test | done; short Camera2 tests; sustained full recorder acceptance pending |
 | 7 | DaVinci Resolve: `craw_mount` (fuse-t CinemaDNG mount) + `craw2dng` | done; not yet tried inside Resolve itself |
-| 8 | LSHD chunk from recorder, F32 container support | done; current RawLens audio capture is PCM16 |
+| 8 | LSHD chunk from recorder, F32 container support | done |
 | 9 | Freeze v1.0 after compatibility review and reproducible performance/size gates | pending; IDs 1–6 already assigned, no future rANS ID allocated |
 
 Current codec registry, evidence limits and reproduction instructions:
@@ -26,10 +26,10 @@ these exact rows is not attached. Do not combine them with the early synthetic
 | path | MPix/s | fps 4080×3060 | fps UHD |
 |------|--------|---------------|---------|
 | craw_bench, 8 threads, intra-frame | ~650 | ~52 | ~78 |
-| RawLens JNI, 4 frame workers, incl. storage | 504 | 40.4 | 60.7 |
-| RawLens JNI, 8 frame workers, incl. storage | 539 | 43.2 | 65.0 |
+| Android JNI, 4 frame workers, incl. storage | 504 | 40.4 | 60.7 |
+| Android JNI, 8 frame workers, incl. storage | 539 | 43.2 | 65.0 |
 | + quad puts, fast-core pinning, 6 workers | 653–700 | 52–56 | 79–84 |
-| decode (RawLens JNI, all cores) | 256–298 | — | — |
+| decode (Android JNI, all cores) | 256–298 | — | — |
 
 The old “4K 12-bit ≥60 fps” statement extrapolated UHD pixel throughput;
 it did not demonstrate a sustained camera-to-storage recording at that rate.
@@ -39,8 +39,8 @@ actual timestamps and losses in a sustained recording before claiming a mode.
 
 ## Audio (phase 6)
 The format supports F32 audio as `AUDI` format 2 as well as PCM16/PCM24.
-Current RawLens recording uses PCM16; format support does not imply float
-capture in the app. Float storage does not prevent microphone/ADC clipping.
+Format support does not imply float
+capture in an app. Float storage does not prevent microphone/ADC clipping.
 WAV export and Broadcast WAV timecode are tested separately from capture.
 
 ## Ship gates

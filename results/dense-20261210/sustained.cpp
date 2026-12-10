@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// N workers, each encoding its own frame repeatedly into a pooled buffer (RawLens arrangement).
+// N workers, each encoding its own frame repeatedly into a pooled buffer (a recorder's arrangement).
 #include <craw/Encoder.h>
 #include <cstdio>
 #include <cstdlib>
