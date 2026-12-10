@@ -199,12 +199,19 @@ def pull(mount_after):
     adb = shutil.which('adb')
     if not adb:
         raise RuntimeError('Android platform-tools is missing. Install adb, then run craw pull again.')
-    remote = '/sdcard/DCIM/RawLens'
-    result = subprocess.run([adb, 'shell', 'ls', '-t', remote], check=True, capture_output=True, text=True)
-    names = [s.rstrip('\r') for s in result.stdout.splitlines() if s.lower().endswith('.craw')]
-    if not names:
-        raise RuntimeError('No takes found. Record a RAW video in RawLens first.')
-    name = names[0]
+    # Newest take in any app's folder; photo bursts are not takes.
+    # find fails for a missing folder, so its exit code says nothing.
+    search = ("find /sdcard/DCIM /sdcard/Movies /sdcard/Download -type f -iname '*.craw' "
+              "! -path '*/Bursts/*' ! -iname '*_BURST.craw' -exec stat -c '%Y %n' {} + 2>/dev/null; true")
+    result = subprocess.run([adb, 'shell', search], check=True, capture_output=True, text=True)
+    takes = []
+    for line in result.stdout.splitlines():
+        changed, _, path = line.rstrip('\r').partition(' ')
+        if changed.isdigit() and path.startswith('/sdcard/'):
+            takes.append((int(changed), path))
+    if not takes:
+        raise RuntimeError('No .craw takes found in DCIM, Movies or Download on the phone.')
+    remote, _, name = max(takes)[1].rpartition('/')
     if Path(name).name != name or '/' in name or '\\' in name:
         raise RuntimeError('Unexpected filename returned by the phone.')
     output = Path.home() / 'Movies' / 'CRAW'
