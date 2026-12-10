@@ -97,7 +97,8 @@ sRGB and already upright: readers apply no orientation.
 - It is optional: takes without one need a frame decoded. Readers must accept a
   THMB anywhere after META, and ignore one with a bad CRC.
 
-`examples/android/CrawPreview.kt` is a complete reader in one file.
+The app that records makes the picture; CRAW libraries store and return its
+bytes unchanged. `examples/android/CrawPreview.kt` is a complete reader in one file.
 
 ---
 
