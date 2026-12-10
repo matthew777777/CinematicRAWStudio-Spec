@@ -7,6 +7,7 @@ decoder, and the generator of the golden test vectors.
 from __future__ import annotations
 
 import json
+import math
 import struct
 
 import numpy as np
@@ -468,6 +469,226 @@ def _compact_decode(data, tw, th, first):
     return cells
 
 
+# ---- codec 5: CRAW Dense (SPEC 3.10) ----------------------------------------
+
+DENSE_LAYOUT = {**CFA_LAYOUT, CFA_RGB: (1, 3, 0, 2)}  # RGB cells: G, unused, R, B
+DENSE_LIMIT = 24
+
+
+def _wrap16(v):
+    """v modulo 2^16 as a signed 16-bit value."""
+    return ((v + 32768) & 65535) - 32768
+
+
+def _clamped(p, x, y):
+    """Sample at (x, y) with coordinates clamped to the tile."""
+    return p[min(max(y, 0), len(p) - 1)][min(max(x, 0), len(p[0]) - 1)]
+
+
+def _dense_green(planes, layout, i, x, y):
+    """Half the sum of the four greens touching sample (x, y) of plane i (R or B)."""
+    if layout == DENSE_LAYOUT[CFA_RGB]:
+        total = 4 * planes[0][y][x]
+    else:
+        row, col = divmod(layout[i], 2)
+        total = 0
+        for g in (0, 1):
+            g_row, g_col = divmod(layout[g], 2)
+            total += planes[g][y][x]
+            if g_row == row:
+                total += _clamped(planes[g], x + (-1 if g_col > col else 1), y)
+            else:
+                total += _clamped(planes[g], x, y + (1 if g_row < row else -1))
+    return (total + 1) >> 1
+
+
+def _dense_taps(planes, layout, i, x, y):
+    """Tap values of sample (x, y), x > 0 and y > 0; uses decoded samples only."""
+    p = planes[i]
+    up = p[y - 1][x]
+    taps = [p[y][x - 1] - up, p[y - 1][x - 1] - up, _clamped(p, x + 1, y - 1) - up,
+            _clamped(p, x, y - 2) - up, _clamped(p, x - 2, y) - up]
+    if i == 1:
+        left = -(layout[0] & 1)
+        taps += [_clamped(planes[0], x + left + dx, y + dy) - up for dy in (0, 1) for dx in (0, 1)]
+    elif i >= 2:
+        g = _dense_green(planes, layout, i, x, y)
+        taps += [g - _dense_green(planes, layout, i, x, y - 1), g - _dense_green(planes, layout, i, x - 1, y)]
+    return [_wrap16(t) for t in taps]
+
+
+def _dense_fit(planes, layout, i):
+    """Canonical encoder weights: regularised least squares in binary64."""
+    p = planes[i]
+    h, w = len(p), len(p[0])
+    n = (5, 9, 7, 7)[i]
+    weights = [16, 16, 16] + [0] * (n - 3)
+    width = (w - 1) & ~7
+    if width == 0 or h < 2:
+        return weights
+    m = [[0] * n for _ in range(n)]
+    t = [0] * n
+    for y in range(min(8, h - 1), h, 16):
+        for x in range(1, width + 1):
+            f = _dense_taps(planes, layout, i, x, y)
+            e = _wrap16(p[y][x] - p[y - 1][x])
+            for j in range(n):
+                t[j] += f[j] * e
+                for k in range(n):
+                    m[j][k] += f[j] * f[k]
+    a = [[float(v) for v in row] for row in m]
+    b = [float(v) for v in t]
+    for j in range(n):
+        a[j][j] += 16.0
+    for j in range(n):
+        if not a[j][j] >= 1.0:
+            return weights
+        for r in range(j + 1, n):
+            f = a[r][j] / a[j][j]
+            for k in range(j, n):
+                a[r][k] -= f * a[j][k]
+            b[r] -= f * b[j]
+    s = [0.0] * n
+    for j in reversed(range(n)):
+        v = b[j]
+        for k in range(j + 1, n):
+            v -= a[j][k] * s[k]
+        s[j] = v / a[j][j]
+    return [int(min(max(math.floor(v * 64.0 + 0.5), -128), 127)) for v in s]
+
+
+def _dense_pred(planes, layout, i, x, y, weights, bit_depth):
+    p = planes[i]
+    if y == 0:
+        return p[0][x - 1] if x else 1 << (bit_depth - 1)
+    if x == 0:
+        return p[y - 1][0]
+    total = sum(w * t for w, t in zip(weights, _dense_taps(planes, layout, i, x, y)))
+    return p[y - 1][x] + ((total + 32) >> 6)
+
+
+def _dense_activity(row):
+    m = [min((u + 1) >> 1, 2047) for u in row]
+    return [2 * m[x] + m[max(x - 1, 0)] + m[min(x + 1, len(m) - 1)] for x in range(len(m))]
+
+
+def _dense_k(act, i, x, y, h, rgb, rice_init):
+    """Rice parameter from finished activity rows; act[plane][row][x]."""
+    own = act[i][y - 1][x] if y else None
+    if i == 0:
+        if y == 0:
+            s = rice_init
+        else:
+            s = own + (act[0][y - 2][x] if y > 1 else own)
+    else:
+        if i == 1:
+            b, c = act[0][y][x], act[0][min(y + 1, h - 1)][x]
+        else:
+            c = act[0 if rgb else 1][y][x]
+            b = act[2][y][x] if i == 3 else c
+        other = (b + c + 1) >> 1
+        s = (own if y else other) + other
+    return min(max(((3 * s + 12) >> 4).bit_length() - 1, 0), 11)
+
+
+class _LsbWriter:
+    def __init__(self):
+        self.value, self.bits = [], 0
+
+    def put(self, v, n):
+        self.value += [(v >> j) & 1 for j in range(n)]
+
+    def finish(self):
+        bits = self.value + [0] * (-len(self.value) % 8)
+        return bytes(sum(bits[j + b] << b for b in range(8)) for j in range(0, len(bits), 8))
+
+
+class _LsbReader:
+    def __init__(self, data):
+        self.data, self.pos = data, 0
+
+    def get(self, n):
+        v = 0
+        for j in range(n):
+            if self.pos >= 8 * len(self.data):
+                raise ValueError("truncated dense stream")
+            v |= ((self.data[self.pos >> 3] >> (self.pos & 7)) & 1) << j
+            self.pos += 1
+        return v
+
+    def code(self, k):
+        q = 0
+        while q < DENSE_LIMIT and self.get(1) == 0:
+            q += 1
+        if q == DENSE_LIMIT:
+            self.get(1)
+            return self.get(16)
+        return (q << k) | self.get(k)
+
+
+def _dense_encode(planes, layout, bit_depth, rice_init):
+    """`planes` in coding order G1, G2, R, B (lists of rows)."""
+    rgb = layout == DENSE_LAYOUT[CFA_RGB]
+    h, w = len(planes[0]), len(planes[0][0])
+    half = 1 << (bit_depth - 1)
+    header = b""
+    streams = [_LsbWriter() for _ in range(4)]
+    act = [[None] * h for _ in range(4)]
+    for i in range(4):
+        if rgb and i == 1:
+            continue
+        weights = _dense_fit(planes, layout, i)
+        header += struct.pack(f"<{len(weights)}b", *weights)
+        for y in range(h):
+            row = []
+            for x in range(w):
+                e = planes[i][y][x] - _dense_pred(planes, layout, i, x, y, weights, bit_depth)
+                e = ((e + half) & (2 * half - 1)) - half
+                row.append(2 * e if e >= 0 else -2 * e - 1)
+            act[i][y] = _dense_activity(row)
+            for x, u in enumerate(row):
+                k = _dense_k(act, i, x, y, h, rgb, rice_init)
+                out = streams[(x // 16) % 4]
+                q = u >> k
+                if q < DENSE_LIMIT:
+                    out.put(1 << q, q + 1)
+                    out.put(u, k)
+                else:
+                    out.put(1 << DENSE_LIMIT, DENSE_LIMIT + 1)
+                    out.put(u, 16)
+    data = [s.finish() for s in streams]
+    return header + struct.pack("<3I", *(len(d) for d in data[:3])) + b"".join(data)
+
+
+def _dense_decode(data, layout, bit_depth, rice_init, tw, th):
+    """Coded tile after its mode byte -> planes in coding order."""
+    rgb = layout == DENSE_LAYOUT[CFA_RGB]
+    weights, pos = [None] * 4, 0
+    for i, n in enumerate((5, 9, 7, 7)):
+        if not (rgb and i == 1):
+            weights[i] = struct.unpack_from(f"<{n}b", data, pos)
+            pos += n
+    sizes = struct.unpack_from("<3I", data, pos)
+    pos += 12
+    streams = []
+    for n in sizes:
+        streams.append(_LsbReader(data[pos:pos + n]))
+        pos += n
+    streams.append(_LsbReader(data[pos:]))
+    planes = [[[0] * tw for _ in range(th)] for _ in range(4)]
+    act = [[None] * th for _ in range(4)]
+    for i in range(4):
+        if rgb and i == 1:
+            continue
+        for y in range(th):
+            row = [streams[(x // 16) % 4].code(_dense_k(act, i, x, y, th, rgb, rice_init)) for x in range(tw)]
+            act[i][y] = _dense_activity(row)
+            for x, u in enumerate(row):
+                v = _dense_pred(planes, layout, i, x, y, weights[i], bit_depth) + _unzigzag(u)
+                planes[i][y][x] = v & ((1 << bit_depth) - 1)
+    return planes
+
+
 # ------------------------------------------------- codec 6: CRAW Live VL
 
 MAX_KNOTS = 63
@@ -581,8 +802,8 @@ def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
     h, w = raw.shape
     if w % 2 or h % 2:
         raise ValueError("width and height must be even")
-    if cfa == CFA_RGB and codec not in (2, 3, 4, 6):
-        raise ValueError("RGB frames (cfa 4) need codec 2, 3, 4 or 6")
+    if cfa == CFA_RGB and codec not in (2, 3, 4, 5, 6):
+        raise ValueError("RGB frames (cfa 4) need codec 2 to 6")
     if cfa == CFA_RGB and raw[1::2, 1::2].any():
         raise ValueError("RGB frames: the unused cell must be zero")
     if int(raw.max(initial=0)) >= 1 << bit_depth:
@@ -606,6 +827,10 @@ def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
                 parts = [_vl_encode_plane(pl[ty:ty + tile, tx:tx + tile].astype(np.int64).tolist(),
                                           first, rice_init, st) for pl in planes]
                 body = struct.pack("<3I", *(len(s) for s, _ in parts[:3])) + b"".join(s for s, _ in parts)
+            elif codec == 5:
+                layout = DENSE_LAYOUT[cfa]
+                subs = [planes[c][ty:ty + tile, tx:tx + tile].astype(np.int64).tolist() for c in layout]
+                body = _dense_encode(subs, layout, bit_depth, rice_init)
             elif codec == 4:
                 subs = [pl[ty:ty + tile, tx:tx + tile].astype(np.int64).tolist() for pl in planes]
                 body = _compact_encode(subs, 1 << (bit_depth - 1))
@@ -658,7 +883,7 @@ def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
 def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
     codec, bit_depth, cfa, flags, w, h, tile, rice_init, crc, count = \
         struct.unpack_from("<BBBBIIHHII", payload, 0)
-    if codec not in (1, 2, 3, 4, 6):
+    if codec not in (1, 2, 3, 4, 5, 6):
         raise ValueError(f"unknown codec {codec}")
     pos = 24
     if codec == 6:
@@ -689,6 +914,11 @@ def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
                     live[cell >> 1][cell & 1][ty:ty + th, tx:tx + tw] = np.array(
                         _vl_decode_plane(data[at:end], tw, th, first, rice_init, st))
                     at = end
+            elif codec == 5:
+                layout = DENSE_LAYOUT[cfa]
+                planes = _dense_decode(data[1:], layout, bit_depth, rice_init, tw, th)
+                for cell, p in zip(layout, planes):
+                    live[cell >> 1][cell & 1][ty:ty + th, tx:tx + tw] = np.array(p)
             elif codec == 4:
                 cells = _compact_decode(data, tw, th, 1 << (bit_depth - 1))
                 for cell in range(4):

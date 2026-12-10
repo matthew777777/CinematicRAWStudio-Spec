@@ -1,6 +1,6 @@
 # Compression and performance evidence
 
-CRAW is an independent-frame RAW container and codec family. Codecs 1-4 are
+CRAW is an independent-frame RAW container and codec family. Codecs 1-5 are
 lossless; codec 6 is lossy, with error kept below the sensor noise. Its
 compression advantage over other formats must be measured on identical samples;
 it is not implied by the format name, prediction method or entropy coder.
@@ -13,6 +13,7 @@ it is not implied by the format name, prediction method or entropy coder.
 | 2 | CRAW Live v1 — Legacy (CRAW-Live) | left prediction, adaptive fixed-width blocks | compatibility with existing recordings |
 | 3 | CRAW Live (CRAW-Live v2) | four-neighbour prediction, adaptive fixed-width blocks, optional patches | current RawLens Live recording choice |
 | 4 | CRAW Compact — Offline (CRAW-Compact) | per-tile predictor search, explicit block Rice parameters | offline compaction |
+| 5 | CRAW Dense | per-tile least-squares prediction across colour planes, contextual Rice, four bit streams | smallest lossless files; about codec 1's encode cost |
 | 6 | CRAW Live VL — Visually Lossless | rounding to a step below the measured noise, four-neighbour prediction, causal block-adaptive Rice | smaller live recordings; lossy; needs a measured noise model |
 
 Display labels do not change IDs, payloads or legacy metadata names. Historical
@@ -40,6 +41,9 @@ metadata, chunk checksums/indexes and a possible JPEG XL video container.
 JPEG XL files include their own image headers. Encoding uses actual source bit
 depth with no normalization. A size gate only passes on the tested corpus;
 results from two correlated takes cannot establish universal superiority.
+
+Codec 5: [2026-12-10 results](results/dense-20261210/README.md): smaller than JPEG XL
+effort 3 on 16 of 16 frames from one phone, all near ISO 50.
 
 Codec 6: [2026-12-10 results](results/codec6-20261210/README.md). Never list its
 sizes beside lossless ones without saying that it is lossy.

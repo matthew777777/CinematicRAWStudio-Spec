@@ -18,8 +18,11 @@ add_subdirectory("${LIBJXL_DIR}" libjxl EXCLUDE_FROM_ALL)
 find_package(Threads REQUIRED)
 add_executable(craw_compare compare.cpp
   "${CRAW_ENCODER_DIR}/src/Encoder.cpp"
+  "${CRAW_ENCODER_DIR}/src/Dense.cpp"
   "${CRAW_DECODER_DIR}/src/Decoder.cpp"
+  "${CRAW_DECODER_DIR}/src/Dense.cpp"
   "${CRAW_DECODER_DIR}/src/Reader.cpp")
+set_source_files_properties("${CRAW_ENCODER_DIR}/src/Dense.cpp" PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 target_include_directories(craw_compare PRIVATE "${CRAW_ENCODER_DIR}/include" "${CRAW_DECODER_DIR}/include")
 target_link_libraries(craw_compare PRIVATE jxl jxl_threads Threads::Threads)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")

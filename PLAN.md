@@ -10,10 +10,10 @@
 | 6 | RawLens integration: CRS replaced by .CRAW (JNI, recorder, burst, reader), on-device round-trip test | done; short Camera2 tests reported in RawLens; sustained full recorder acceptance pending |
 | 7 | DaVinci Resolve: `craw_mount` (fuse-t CinemaDNG mount) + `craw2dng` | done; not yet tried inside Resolve itself |
 | 8 | LSHD chunk from recorder, F32 container support | done; current RawLens audio capture is PCM16 |
-| 9 | Freeze v1.0 after compatibility review and reproducible performance/size gates | pending; IDs 1–4 already assigned, no future rANS ID allocated |
+| 9 | Freeze v1.0 after compatibility review and reproducible performance/size gates | pending; IDs 1–6 already assigned, no future rANS ID allocated |
 
 Current codec registry, evidence limits and reproduction instructions:
-[BENCHMARKS.md](BENCHMARKS.md). IDs 1/2/3/4 mean Fast/Live v1/Live v2/Compact.
+[BENCHMARKS.md](BENCHMARKS.md). IDs 1/2/3/4/5/6 mean Fast/Live v1/Live v2/Compact/Dense/Live VL.
 The next priority is validating these implementations, before adding a codec.
 
 ## Historical throughput reports: MT6878, 12-bit 4080×3060

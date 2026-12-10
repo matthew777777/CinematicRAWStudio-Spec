@@ -4,15 +4,15 @@ SPDX-License-Identifier: Apache-2.0
 
 Status: **draft**, not yet frozen as v1.0. Every rule here is normative; the
 Python reference in `reference/craw.py` is the tiebreaker. Implemented codec IDs
-1–4 and 6 have golden vectors; an incompatible codec syntax
+1–6 have golden vectors; an incompatible codec syntax
 requires a new ID, not reassignment of an existing ID. An incompatible container
 revision requires an explicit version/reader compatibility review. Minor changes
 remain additive as described in §1.1.
 
 Codec registry and performance evidence: [BENCHMARKS.md](BENCHMARKS.md).
-Display names for IDs 1/2/3/4/6 are Balanced / Live v1 — Legacy / Live /
-Compact — Offline / Live VL. Codec 6 is lossy; all others are lossless. ID 5
-and §3.10 are reserved. Historical names Fast / Live v1 / Live v2 / Compact remain
+Display names for IDs 1/2/3/4/5/6 are Balanced / Live v1 — Legacy / Live /
+Compact — Offline / Dense / Live VL. Codec 6 is lossy; all others are lossless.
+Historical names Fast / Live v1 / Live v2 / Compact remain
 aliases; IDs and payload syntax are unchanged. Future rANS has no assigned ID.
 
 All integers are little-endian. `u8/u16/u32/u64` unsigned, `i64` signed,
@@ -321,8 +321,8 @@ cell `(0,0)` holds R, `(0,1)` G, `(1,0)` B and `(1,1)` is unused and must be
 zero. Sample values, `bit_depth`, black and white levels have the same
 meaning as for the sensor mosaic (black-level offset included).
 
-Codecs 2, 3, 4 and 6 may carry `cfa = 4` (they code each cell position as an
-independent plane).
+Codecs 2 to 6 may carry `cfa = 4` (codec 5 predicts across its planes, §3.10;
+the others code each cell position as an independent plane).
 Readers present the frame as `W x H` RGB; DNG export uses
 PhotometricInterpretation LinearRaw (34892) with three samples per pixel.
 
@@ -385,6 +385,80 @@ Desktop tools may mix codec ids per frame. `craw compact in.craw out.craw`
 retains an original frame payload when re-encoding would not reduce its
 size, preserves its frame record and all ancillary chunks, and builds a new
 index. This policy does not change codec 4's canonical encoder.
+
+### 3.10 CRAW Dense (codec id 5)
+
+Lossless. Uses the header, tile geometry, offset table, flags and raw frame CRC
+of §3.1 with `codec_id = 5`; `rice_init` seeds the first row (below). All CFA
+codes are allowed. Planes are coded in the order G1, G2, R, B of §3.2, without a
+colour transform. For `cfa = 4` (§3.8) the order is G `(0,1)`, unused `(1,1)`,
+R `(0,0)`, B `(1,0)`; the unused plane is all zero and is not coded at all.
+
+```
+u8 mode = 0                  coded
+i8 weights[]                 G1: 5, G2: 9 (absent for cfa = 4), R: 7, B: 7
+u32 len[3]                   bytes in streams 0, 1 and 2
+u8[] streams                 streams 0..3; stream 3 runs to the end of the tile
+
+u8 mode = 1                  stored: as §3.6
+```
+
+**Prediction.** Samples of the same tile only; coordinates outside the tile are
+clamped to it. `P` is the current plane. The first sample is predicted as
+`2^(bit_depth-1)`, the rest of row 0 from the left, the rest of column 0 from
+above. Every other sample uses
+
+```
+pred = U + ((sum(weights[i] * tap[i]) + 32) >> 6)        arithmetic shift
+```
+
+where `U = P[y-1][x]` and each tap is the difference below, reduced modulo 2^16
+to a signed 16-bit value:
+
+| taps | value |
+|---|---|
+| 0-4, all planes | `P[y][x-1]-U`, `P[y-1][x-1]-U`, `P[y-1][x+1]-U`, `P[y-2][x]-U`, `P[y][x-2]-U` |
+| 5-8, G2 | `G1[y][x+d]-U`, `G1[y][x+d+1]-U`, `G1[y+1][x+d]-U`, `G1[y+1][x+d+1]-U`; `d = -1` if G1 is in column 1 of the cell, else 0 |
+| 5-6, R and B | `g[y][x]-g[y-1][x]`, `g[y][x]-g[y][x-1]` |
+
+`g = (sum of the four greens that touch the sample in the mosaic + 1) >> 1`; for
+`cfa = 4` it is twice the G sample. G1 and G2 are complete before R and B, so
+greens below and to the right are available.
+
+The residual is taken modulo `2^bit_depth`: `e = (sample - pred) mod 2^bit_depth`
+as a signed `bit_depth`-bit value, zigzagged to `u` as in §3.4. A decoder computes
+`sample = (pred + e) mod 2^bit_depth`.
+
+**Rice parameter.** Let `m = min((u + 1) >> 1, 2047)` and
+`A(p,y,x) = 2*m[x] + m[x-1] + m[x+1]` over row `y` of plane `p`, with `x` clamped to
+the tile. Then, with `own = A(p, y-1, x)`:
+
+| plane | `other` |
+|---|---|
+| G1 | `A(G1, y-2, x)`; `own` when `y = 1` |
+| G2 | `(A(G1,y,x) + A(G1,min(y+1,th-1),x) + 1) >> 1` |
+| R | `A(G2, y, x)` |
+| B | `(A(R,y,x) + A(G2,y,x) + 1) >> 1` |
+
+For `cfa = 4` read G1 for G2. `s = own + other`, or `2 * other` in row 0; in row 0
+of G1 `s = rice_init`. `k = min(max(bit_length((3*s + 12) >> 4) - 1, 0), 11)`.
+Every `k` of a row is therefore known before the row is read.
+
+**Codes.** Stream `(x >> 4) mod 4` holds sample `x`; within a stream, samples
+follow plane, row and `x` order. Streams are LSB-first. With `q = u >> k`: for
+`q < 24`, `q` zero bits, a one, then the low `k` bits of `u`; otherwise 24 zeros,
+a one, then `u` in 16 bits. Each stream is zero-padded to a byte. Decoders reject
+streams whose length is not exactly what the codes use.
+
+**Canonical encoder** (required for byte-identical conformance; any weights
+decode). Per plane, over rows `y = min(8, th-1), +16, ...` and `x = 1..X`, `X` the
+largest multiple of 8 not above `tw-1`, accumulate exactly `M[i][j] = sum(tap[i] *
+tap[j])` and `t[i] = sum(tap[i] * d)`, where `d = sample - U` is reduced like a tap.
+In binary64 without fused operations add 16 to the diagonal, solve `M w = t` by
+elimination without pivoting in index order, and store
+`min(max(floor(64*w + 0.5), -128), 127)`. Use weights `16,16,16,0,...` when
+`X = 0`, `th < 2`, or a pivot is below 1. Use stored mode when the coded tile is
+not smaller, or when the unused cell of `cfa = 4` is not zero.
 
 ### 3.11 CRAW Live VL — Visually Lossless (codec id 6)
 
