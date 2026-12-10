@@ -1,0 +1,41 @@
+day0       codec 1  5.086 bpp  enc   29.6 ms  dec   96.8 ms
+day0       codec 2  5.259 bpp  enc   13.3 ms  dec   21.8 ms
+day0       codec 3  5.324 bpp  enc   17.3 ms  dec   21.3 ms
+day0       codec 4  4.690 bpp  enc  120.6 ms  dec   67.0 ms
+day0       codec 5  4.138 bpp  enc   33.3 ms  dec   45.1 ms
+day0 codec 6 steps: 3
+day0       codec 6  4.478 bpp  enc   34.5 ms  dec   66.3 ms
+day1       codec 1  5.049 bpp  enc   30.3 ms  dec  100.6 ms
+day1       codec 2  5.248 bpp  enc   13.9 ms  dec   22.2 ms
+day1       codec 3  5.317 bpp  enc   15.5 ms  dec   21.4 ms
+day1       codec 4  4.667 bpp  enc  121.7 ms  dec   66.2 ms
+day1       codec 5  4.089 bpp  enc   34.4 ms  dec   45.2 ms
+day1 codec 6 steps: 3
+day1       codec 6  4.479 bpp  enc   34.4 ms  dec   67.3 ms
+indoor     codec 1  4.119 bpp  enc   46.0 ms  dec  140.5 ms
+indoor     codec 2  4.420 bpp  enc   22.1 ms  dec   34.8 ms
+indoor     codec 3  4.151 bpp  enc   25.5 ms  dec   33.8 ms
+indoor     codec 4  3.639 bpp  enc  152.1 ms  dec   92.2 ms
+indoor     codec 5  3.369 bpp  enc   51.1 ms  dec   66.5 ms
+indoor codec 6 steps: 10
+indoor     codec 6  3.002 bpp  enc   49.7 ms  dec   98.8 ms
+iso119     codec 1  5.301 bpp  enc   44.2 ms  dec  144.1 ms
+iso119     codec 2  5.389 bpp  enc   23.0 ms  dec   34.4 ms
+iso119     codec 3  5.200 bpp  enc   25.7 ms  dec   33.3 ms
+iso119     codec 4  4.764 bpp  enc  175.7 ms  dec   85.7 ms
+iso119     codec 5  4.374 bpp  enc   51.0 ms  dec   67.3 ms
+iso119 codec 6 steps: 5
+iso119     codec 6  3.858 bpp  enc   56.0 ms  dec  101.4 ms
+iso4653    codec 1  5.790 bpp  enc   44.5 ms  dec  149.9 ms
+iso4653    codec 2  5.832 bpp  enc   23.2 ms  dec   33.7 ms
+iso4653    codec 3  5.562 bpp  enc   26.0 ms  dec   33.4 ms
+iso4653    codec 4  5.116 bpp  enc  174.2 ms  dec   87.5 ms
+iso4653    codec 5  4.959 bpp  enc   51.0 ms  dec   68.7 ms
+iso4653 codec 6 steps: 31
+iso4653    codec 6  2.728 bpp  enc   59.8 ms  dec  102.1 ms
+ALL codec 1  5.069 bpp  enc 3.60 ms/MP  dec 11.68 ms/MP
+ALL codec 2  5.226 bpp  enc 1.76 ms/MP  dec 2.71 ms/MP
+ALL codec 3  5.078 bpp  enc 2.03 ms/MP  dec 2.65 ms/MP
+ALL codec 4  4.559 bpp  enc 13.76 ms/MP  dec 7.37 ms/MP
+ALL codec 5  4.197 bpp  enc 4.08 ms/MP  dec 5.41 ms/MP
+ALL codec 6  3.591 bpp  enc 4.33 ms/MP  dec 8.06 ms/MP

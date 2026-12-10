@@ -1,0 +1,26 @@
+measured: Live 1712 MP/s, Dense 740 MP/s
+measured: Live 1718 MP/s, Dense 749 MP/s
+measured: Live 1694 MP/s, Dense 737 MP/s
+measured: Live 1479 MP/s, Dense 641 MP/s
+measured: Live 1354 MP/s, Dense 669 MP/s
+measured: Live 1642 MP/s, Dense 744 MP/s
+measured: Live 1697 MP/s, Dense 740 MP/s
+measured: Live 1172 MP/s, Dense 671 MP/s
+codec 3: 1426 MP/s, so 114.3 fps expected at 12.5 MP
+  load 0.50 =  57.1 fps:   0 of 342 dropped, queue max 3, encode 24.9 ms (predicted 26.3)
+  load 0.60 =  68.6 fps:   0 of 411 dropped, queue max 3, encode 24.1 ms (predicted 26.3)
+  load 0.70 =  80.0 fps:   0 of 479 dropped, queue max 3, encode 23.8 ms (predicted 26.3)
+  load 0.80 =  91.4 fps:   0 of 548 dropped, queue max 4, encode 23.8 ms (predicted 26.3)
+  load 0.90 = 102.8 fps:   0 of 616 dropped, queue max 4, encode 23.8 ms (predicted 26.3)
+  load 1.00 = 114.3 fps: 134 of 685 dropped, queue max 6, encode 32.0 ms (predicted 26.3)
+  load 1.10 = 125.7 fps: 174 of 754 dropped, queue max 6, encode 31.1 ms (predicted 26.3)
+  load 1.25 = 142.8 fps: 118 of 856 dropped, queue max 6, encode 24.4 ms (predicted 26.3)
+codec 5: 691 MP/s, so 55.3 fps expected at 12.5 MP
+  load 0.50 =  27.7 fps:   0 of 165 dropped, queue max 1, encode 49.9 ms (predicted 54.2)
+  load 0.60 =  33.2 fps:   0 of 199 dropped, queue max 2, encode 49.9 ms (predicted 54.2)
+  load 0.70 =  38.7 fps:   0 of 232 dropped, queue max 5, encode 57.8 ms (predicted 54.2)
+  load 0.80 =  44.2 fps:  25 of 265 dropped, queue max 6, encode 74.4 ms (predicted 54.2)
+  load 0.90 =  49.8 fps:  47 of 298 dropped, queue max 6, encode 71.2 ms (predicted 54.2)
+  load 1.00 =  55.3 fps:  16 of 331 dropped, queue max 6, encode 56.4 ms (predicted 54.2)
+  load 1.10 =  60.8 fps: 164 of 365 dropped, queue max 6, encode 93.9 ms (predicted 54.2)
+  load 1.25 =  69.1 fps: 122 of 414 dropped, queue max 6, encode 62.5 ms (predicted 54.2)

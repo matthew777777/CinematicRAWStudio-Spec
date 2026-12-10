@@ -10,8 +10,10 @@ revision requires an explicit version/reader compatibility review. Minor changes
 remain additive as described in §1.1.
 
 Codec registry and performance evidence: [BENCHMARKS.md](BENCHMARKS.md).
-Display names for IDs 1/2/3/4/5/6 are Balanced / Live v1 — Legacy / Live /
-Compact — Offline / Dense / Live VL. Codec 6 is lossy; all others are lossless.
+Display names for IDs 1/2/3/4/5/6 are Balanced — Legacy / Live v1 — Legacy / Live /
+Compact — Legacy / Dense / Live VL. Codec 6 is lossy; all others are lossless.
+Codecs 1, 2 and 4 are deprecated: decoders must support them, new recordings
+should use 3, 5 or 6. ID 0 is never valid in a file.
 Historical names Fast / Live v1 / Live v2 / Compact remain
 aliases; IDs and payload syntax are unchanged. Future rANS has no assigned ID.
 

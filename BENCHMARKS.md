@@ -9,10 +9,10 @@ it is not implied by the format name, prediction method or entropy coder.
 
 | ID | Display name (historical alias) | Method | Intended use |
 |---:|---|---|---|
-| 1 | CRAW Balanced (CRAW-Fast) | colour differences, MED, causal block-adaptive Rice | smaller recording payloads when CPU permits |
-| 2 | CRAW Live v1 — Legacy (CRAW-Live) | left prediction, adaptive fixed-width blocks | compatibility with existing recordings |
+| 1 | CRAW Balanced — Legacy (CRAW-Fast) | colour differences, MED, causal block-adaptive Rice | deprecated; no smaller than Live, slower both ways |
+| 2 | CRAW Live v1 — Legacy (CRAW-Live) | left prediction, adaptive fixed-width blocks | deprecated; larger than Live |
 | 3 | CRAW Live (CRAW-Live v2) | four-neighbour prediction, adaptive fixed-width blocks, optional patches | current RawLens Live recording choice |
-| 4 | CRAW Compact — Offline (CRAW-Compact) | per-tile predictor search, explicit block Rice parameters | offline compaction |
+| 4 | CRAW Compact — Legacy (CRAW-Compact) | per-tile predictor search, explicit block Rice parameters | deprecated; larger and slower than Dense |
 | 5 | CRAW Dense | per-tile least-squares prediction across colour planes, contextual Rice, four bit streams | smallest lossless files; about codec 1's encode cost |
 | 6 | CRAW Live VL — Visually Lossless | rounding to a step below the measured noise, four-neighbour prediction, causal block-adaptive Rice | smaller live recordings; lossy; needs a measured noise model |
 
@@ -22,6 +22,12 @@ does not mean fastest among these modes. No ID is reserved for a future rANS
 codec. Codec 3 patched-block search is off in the comparison and in the default
 live encoder. Codec 1's Rice parameter adapts from neighbouring blocks; it has
 no implemented rANS coder or temporal prediction.
+
+## Ranking and CRAW Auto
+
+[2026-12-10 results](results/auto-20261210/README.md): all six codecs in megapixels
+per second, why 1, 2 and 4 are deprecated, and how well the CRAW Auto measurement
+predicts a recording.
 
 ## Reproducible comparison
 
