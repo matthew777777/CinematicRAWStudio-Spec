@@ -130,14 +130,15 @@ shows them. WAV exports use integer PCM; float audio becomes 24-bit PCM.
 ## Copy the newest take from your phone
 
 Enable USB debugging on Android, connect the phone and accept its USB
-debugging prompt. Record **RAW video** in RawLens, then:
+debugging prompt. Record a `.craw` take with your camera app, then:
 
 ```sh
 craw pull --mount
 ```
 
 The take is copied to `~/Movies/CRAW` and opened for Resolve. `craw pull`
-copies it without mounting. Existing copies are never overwritten.
+copies it without mounting. It looks for the newest take in the phone's `DCIM`,
+`Movies` and `Download` folders. Existing copies are never overwritten.
 
 ## Help
 
