@@ -1,6 +1,6 @@
 # Cinematic RAW Studio (.CRAW)
 
-A lossless RAW video format for phone cameras — Bayer frames, 32-bit float
+A RAW video format for phone cameras, lossless or (codec 6, optional) visually lossless — Bayer frames, 32-bit float
 audio, gyro/accelerometer, lens distortion & intrinsics, and lens-shading
 (vignetting) maps — with an open encoder, decoder and tools that take it into
 DaVinci Resolve and other editors. Apache-2.0.

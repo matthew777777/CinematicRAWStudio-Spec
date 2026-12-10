@@ -468,16 +468,121 @@ def _compact_decode(data, tw, th, first):
     return cells
 
 
+# ------------------------------------------------- codec 6: CRAW Live VL
+
+MAX_KNOTS = 63
+MAX_STEP = 4095
+
+
+def noise_steps(gain, read_var, black, bit_depth, quality=1.0):
+    """Step table for the measured noise variance read_var + gain * (x - black)."""
+    out, last = [], 1
+    for x in range(1 << bit_depth):
+        sigma = (read_var + gain * max(0.0, x - black)) ** 0.5
+        s = int(min(max(quality * sigma + 0.5, 1.0), MAX_STEP))
+        if s >= last + max(1, last // 16) and len(out) < MAX_KNOTS:
+            out.append((x, s))
+            last = s
+    return out
+
+
+class _Steps:
+    def __init__(self, knots, white, bit_depth):
+        if len(knots) > MAX_KNOTS or not 0 <= white < 1 << bit_depth:
+            raise ValueError("bad step table")
+        for i, (level, step) in enumerate(knots):
+            if not 1 <= step <= MAX_STEP or level >= 1 << bit_depth or (i and level <= knots[i - 1][0]):
+                raise ValueError("bad step table")
+        self.knots, self.step = knots, [1] + [s for _, s in knots]
+        self.white = white or (1 << bit_depth) - 1
+
+    def index(self, level):
+        return sum(1 for k, _ in self.knots if k <= level)
+
+
+def _vl_k(up, left, rice_init, step):
+    if up is None and left is None:
+        s = rice_init * 2 * BLOCK
+    elif up is None or left is None:
+        s = 2 * (left if up is None else up)
+    else:
+        s = up + left
+    v = ((s // step) * 11) >> 4
+    return min(((v >> 5) + 1).bit_length() - 1, MAX_BLOCK_K)
+
+
+def _vl_encode_plane(p, first, rice_init, st):
+    """Returns (bit stream, decoded rows)."""
+    bw, h, w = BitWriter(), len(p), len(p[0])
+    rec, prev = [[0] * w for _ in range(h)], None
+    for y in range(h):
+        cur = []
+        for bx, n in enumerate(_block_lens(w)):
+            xs = range(bx * BLOCK, bx * BLOCK + n)
+            causal = used = 0
+            if y:
+                causal = used = st.index(sum(rec[y - 1][x] for x in xs) // n)
+                S = st.step[causal]
+                if S > 1:
+                    own = st.index(min(p[y][x] for x in xs))
+                    if max(p[y][x] for x in xs) + S // 2 >= st.white:
+                        used = 0
+                    elif 2 * S > 3 * st.step[own] + 1:
+                        used = own
+            S = st.step[used]
+            u = []
+            for x in xs:
+                half = S // 2
+                if S % 2 == 0 and ((p[y][x - 1] if x else 0) ^ p[y - 1][x]) & 1:
+                    half -= 1
+                q = (p[y][x] + half) // S
+                rec[y][x] = q * S
+                e = q - (_avg4_pred(rec, x, y, first) + S // 2) // S
+                u.append(2 * e if e >= 0 else -2 * e - 1)
+            k = _vl_k(prev[bx] if y else None, cur[bx - 1] if bx else None, rice_init, S)
+            if st.step[causal] != 1:
+                bw.put(0, 1) if used == causal else bw.put(64 | used, 7)
+            for v in u:
+                _put_code(bw, v, k)
+            cur.append(sum(u) * S * BLOCK // n)
+        prev = cur
+    return bw.finish(), rec
+
+
+def _vl_decode_plane(data, w, h, first, rice_init, st):
+    br, p, prev = BitReader(data), [[0] * w for _ in range(h)], None
+    for y in range(h):
+        cur = []
+        for bx, n in enumerate(_block_lens(w)):
+            xs = range(bx * BLOCK, bx * BLOCK + n)
+            used = st.index(sum(p[y - 1][x] for x in xs) // n) if y else 0
+            if st.step[used] != 1 and br.get(1):
+                used = br.get(6)
+            S = st.step[used]
+            k = _vl_k(prev[bx] if y else None, cur[bx - 1] if bx else None, rice_init, S)
+            total = 0
+            for x in xs:
+                q = br.zeros_then_one(RICE_LIMIT)
+                u = (q << k) | br.get(k) if q < RICE_LIMIT else br.get(ESCAPE_BITS)
+                total += u
+                p[y][x] = ((_avg4_pred(p, x, y, first) + S // 2) // S + _unzigzag(u)) * S
+            cur.append(total * S * BLOCK // n)
+        prev = cur
+    return p
+
+
 def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
                  rice_init: int | None = None, codec: int = 1, frame_crc: bool = True,
-                 pfor: bool = False) -> bytes:
-    """Encodes a (H, W) uint16 Bayer frame into a codec payload (SPEC 3.1)."""
+                 pfor: bool = False, steps=(), white: int = 0) -> bytes:
+    """Encodes a (H, W) uint16 Bayer frame into a codec payload (SPEC 3.1).
+
+    Codec 6 only: `steps` is a list of (level, step), see noise_steps()."""
     raw = np.ascontiguousarray(raw, dtype=np.uint16)
     h, w = raw.shape
     if w % 2 or h % 2:
         raise ValueError("width and height must be even")
-    if cfa == CFA_RGB and codec not in (2, 3, 4):
-        raise ValueError("RGB frames (cfa 4) need codec 2, 3 or 4")
+    if cfa == CFA_RGB and codec not in (2, 3, 4, 6):
+        raise ValueError("RGB frames (cfa 4) need codec 2, 3, 4 or 6")
     if cfa == CFA_RGB and raw[1::2, 1::2].any():
         raise ValueError("RGB frames: the unused cell must be zero")
     if int(raw.max(initial=0)) >= 1 << bit_depth:
@@ -485,16 +590,23 @@ def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
     if rice_init is None:
         rice_init = default_rice_init(bit_depth)
     planes = split_planes(raw)
-    # Codec 1 reorders planes by colour; codecs 2/3/4 code cells by position.
+    # Codec 1 reorders planes by colour; the others code cells by position.
     g1i, g2i, ri, bi = CFA_LAYOUT[cfa] if cfa in CFA_LAYOUT else (0, 1, 2, 3)
     ordered = [planes[g1i], planes[g2i], planes[ri], planes[bi]]
     g1 = ordered[0].astype(np.int64)
     coded = [g1] + [o.astype(np.int64) - g1 for o in ordered[1:]]
     pw, ph = w // 2, h // 2
     tiles = []
+    st = _Steps(list(steps), white, bit_depth) if codec == 6 else None
+    decoded = raw.copy()  # what the decoder outputs; differs from raw only for codec 6
     for ty in range(0, ph, tile):
         for tx in range(0, pw, tile):
-            if codec == 4:
+            if codec == 6:
+                first = 1 << (bit_depth - 1)
+                parts = [_vl_encode_plane(pl[ty:ty + tile, tx:tx + tile].astype(np.int64).tolist(),
+                                          first, rice_init, st) for pl in planes]
+                body = struct.pack("<3I", *(len(s) for s, _ in parts[:3])) + b"".join(s for s, _ in parts)
+            elif codec == 4:
                 subs = [pl[ty:ty + tile, tx:tx + tile].astype(np.int64).tolist() for pl in planes]
                 body = _compact_encode(subs, 1 << (bit_depth - 1))
             elif codec == 3:
@@ -528,22 +640,31 @@ def encode_frame(raw: np.ndarray, bit_depth: int, cfa: int, tile: int = 128,
                     _encode_plane(bw, sub, first, rice_init)
                 body = bw.finish()
             stored = b"".join(o[ty:ty + tile, tx:tx + tile].astype("<u2").tobytes()
-                              for o in (planes if codec in (2, 3, 4) else ordered))
+                              for o in (planes if codec != 1 else ordered))
             tiles.append(b"\0" + body if len(body) < len(stored) else b"\1" + stored)
+            if codec == 6 and len(body) < len(stored):
+                for cell, (_, rec) in enumerate(parts):
+                    decoded[cell >> 1::2, cell & 1::2][ty:ty + tile, tx:tx + tile] = rec
     offsets = [0]
     for t in tiles:
         offsets.append(offsets[-1] + len(t))
     head = struct.pack("<BBBBIIHHII", codec, bit_depth, cfa, 0 if frame_crc else 1, w, h, tile, rice_init,
-                       crc32c(raw.astype("<u2").tobytes()) if frame_crc else 0, len(tiles))
+                       crc32c(decoded.astype("<u2").tobytes()) if frame_crc else 0, len(tiles))
+    if codec == 6:
+        head += struct.pack("<HH", len(steps), white) + b"".join(struct.pack("<HH", *s) for s in steps)
     return head + struct.pack(f"<{len(offsets)}I", *offsets) + b"".join(tiles)
 
 
 def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
     codec, bit_depth, cfa, flags, w, h, tile, rice_init, crc, count = \
         struct.unpack_from("<BBBBIIHHII", payload, 0)
-    if codec not in (1, 2, 3, 4):
+    if codec not in (1, 2, 3, 4, 6):
         raise ValueError(f"unknown codec {codec}")
     pos = 24
+    if codec == 6:
+        n, white = struct.unpack_from("<HH", payload, pos)
+        st = _Steps([struct.unpack_from("<HH", payload, pos + 4 + 4 * i) for i in range(n)], white, bit_depth)
+        pos += 4 + 4 * n
     offsets = struct.unpack_from(f"<{count + 1}I", payload, pos)
     base = pos + 4 * (count + 1)
     pw, ph = w // 2, h // 2
@@ -557,10 +678,17 @@ def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
             if data[0] == 1:
                 vals = np.frombuffer(data[1:], "<u2").astype(np.int64).reshape(4, th, tw)
                 for i in range(4):
-                    if codec in (2, 3, 4):
+                    if codec != 1:
                         live[i >> 1][i & 1][ty:ty + th, tx:tx + tw] = vals[i]
                     else:
                         ordered[i][ty:ty + th, tx:tx + tw] = vals[i]
+            elif codec == 6:
+                first, sizes, at = 1 << (bit_depth - 1), struct.unpack_from("<3I", data, 1), 13
+                for cell in range(4):
+                    end = at + sizes[cell] if cell < 3 else len(data)
+                    live[cell >> 1][cell & 1][ty:ty + th, tx:tx + tw] = np.array(
+                        _vl_decode_plane(data[at:end], tw, th, first, rice_init, st))
+                    at = end
             elif codec == 4:
                 cells = _compact_decode(data, tw, th, 1 << (bit_depth - 1))
                 for cell in range(4):
@@ -600,7 +728,7 @@ def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
                     ordered[i][ty:ty + th, tx:tx + tw] = planes[i] + planes[0]
             t += 1
     raw = np.zeros((h, w), np.uint16)
-    if codec in (2, 3, 4):
+    if codec != 1:
         for py in (0, 1):
             for px in (0, 1):
                 raw[py::2, px::2] = live[py][px]

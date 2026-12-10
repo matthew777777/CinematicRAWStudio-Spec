@@ -52,6 +52,28 @@ class RoundTrip(unittest.TestCase):
         with self.assertRaises(ValueError):
             craw.encode_frame(cells, 10, craw.CFA_RGB, codec=1)
 
+    def test_live_vl_error_is_bounded_by_noise(self):
+        rng = np.random.default_rng(6)
+        for bits, gain, read_var, black in ((10, 0.0125, 0.38, 64), (10, 1.2, 6.0, 64), (14, 0.35, 20.0, 1024)):
+            top = (1 << bits) - 1
+            ramp = np.linspace(black, top * 1.1, 140)[None] * np.ones((64, 1))
+            sigma = np.sqrt(read_var + gain * (ramp - black))
+            raw = np.clip(ramp + rng.normal(size=ramp.shape) * sigma, 0, top).astype(np.uint16)
+            steps = craw.noise_steps(gain, read_var, black, bits)
+            back, _ = craw.decode_frame(craw.encode_frame(raw, bits, 2, tile=32, codec=6, steps=steps, white=top))
+            err = back.astype(int) - raw
+            self.assertLessEqual(np.max(np.abs(err) / np.maximum(sigma, 1)), 1.01)
+            self.assertLess(abs(np.mean(err / sigma)), 0.02)
+            np.testing.assert_array_equal(back[raw == top], top)  # clipping survives
+            again, _ = craw.decode_frame(craw.encode_frame(raw, bits, 2, tile=32, codec=6))
+            np.testing.assert_array_equal(again, raw)  # no step table = lossless
+
+    def test_live_vl_rejects_bad_tables(self):
+        raw = np.zeros((4, 4), np.uint16)
+        for steps in ([(5, 2), (5, 3)], [(1024, 2)], [(0, 0)], [(0, 4096)]):
+            with self.assertRaises(ValueError):
+                craw.encode_frame(raw, 10, 0, codec=6, steps=steps)
+
     def test_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
             craw.encode_frame(np.full((4, 4), 1024, np.uint16), 10, 0)

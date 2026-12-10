@@ -4,14 +4,15 @@ SPDX-License-Identifier: Apache-2.0
 
 Status: **draft**, not yet frozen as v1.0. Every rule here is normative; the
 Python reference in `reference/craw.py` is the tiebreaker. Implemented codec IDs
-1–4 have existing recordings and golden vectors; an incompatible codec syntax
+1–4 and 6 have golden vectors; an incompatible codec syntax
 requires a new ID, not reassignment of an existing ID. An incompatible container
 revision requires an explicit version/reader compatibility review. Minor changes
 remain additive as described in §1.1.
 
 Codec registry and performance evidence: [BENCHMARKS.md](BENCHMARKS.md).
-Display names for IDs 1/2/3/4 are Balanced / Live v1 — Legacy / Live /
-Compact — Offline. Historical names Fast / Live v1 / Live v2 / Compact remain
+Display names for IDs 1/2/3/4/6 are Balanced / Live v1 — Legacy / Live /
+Compact — Offline / Live VL. Codec 6 is lossy; all others are lossless. ID 5
+and §3.10 are reserved. Historical names Fast / Live v1 / Live v2 / Compact remain
 aliases; IDs and payload syntax are unchanged. Future rANS has no assigned ID.
 
 All integers are little-endian. `u8/u16/u32/u64` unsigned, `i64` signed,
@@ -320,7 +321,7 @@ cell `(0,0)` holds R, `(0,1)` G, `(1,0)` B and `(1,1)` is unused and must be
 zero. Sample values, `bit_depth`, black and white levels have the same
 meaning as for the sensor mosaic (black-level offset included).
 
-Codecs 2, 3 and 4 may carry `cfa = 4` (they code each cell position as an
+Codecs 2, 3, 4 and 6 may carry `cfa = 4` (they code each cell position as an
 independent plane).
 Readers present the frame as `W x H` RGB; DNG export uses
 PhotometricInterpretation LinearRaw (34892) with three samples per pixel.
@@ -385,6 +386,82 @@ retains an original frame payload when re-encoding would not reduce its
 size, preserves its frame record and all ancillary chunks, and builds a new
 index. This policy does not change codec 4's canonical encoder.
 
+### 3.11 CRAW Live VL — Visually Lossless (codec id 6)
+
+A **lossy** real-time mode. Samples are rounded to a step that follows the
+measured sensor noise, then coded losslessly with causal Rice codes. Samples
+stay linear: there is no tone curve, transform, colour mixing or synthetic
+noise. Without a step table, or where every step is 1, it is lossless.
+
+Uses the header, flags and tile geometry of §3.1 with `codec_id = 6`, except:
+
+- `frame_crc` covers the samples the **decoder outputs**, not the source;
+- a step table sits between the 24-byte header and `tile_offset`:
+
+```
+u16  step_count              0..63
+u16  white                   clipping level, < 2^bit_depth; 0 = 2^bit_depth - 1
+step_count times:
+    u16 level                strictly increasing, < 2^bit_depth
+    u16 step                 1..4095
+```
+
+`knot(v)` is the number of entries with `level <= v`. Knot 0 has step 1; knot
+`i` has the step of entry `i`. `white` only guides encoders. All CFA codes,
+including 4 (§3.8), are allowed. Each cell position is an independent plane in
+the order `(0,0),(0,1),(1,0),(1,1)`. A tile is:
+
+```
+u8 mode = 0                  coded
+u32 len[3]                   bytes in the streams of planes 0, 1 and 2
+u8[] streams                 planes 0..3; plane 3 runs to the end of the tile
+
+u8 mode = 1                  stored: as §3.6, the exact source samples
+```
+
+Each stream is an MSB-first bit string, zero-padded to a byte. Visit rows, then
+blocks of 16 samples (the last has `n = min(16, tw-x0)`), inside the tile only.
+`r` denotes reconstructed samples. For each block:
+
+1. **Step.** In row 0 the knot is 0 and nothing is written. Otherwise
+   `c = knot(sum(r[y-1][x] over the block) / n)`. If the step of `c` is 1, use
+   `c`. If not, read one bit: 0 uses `c`; 1 is followed by a 6-bit knot, which
+   must be `<= step_count`. `S` is the chosen knot's step.
+2. **Rice parameter.** `s` as in §3.4, from the block sums defined in step 4;
+   then `s = s / S`, `v = (s * 11) >> 4`, `k = min(bit_length((v >> 5) + 1) - 1, 16)`.
+3. **Samples.** Read `u` with the code words of §3.4, undo the zigzag to get
+   `e`. `pred` is the predictor of §3.7 applied to `r`. Then
+   `r[y][x] = (floor((pred + floor(S/2)) / S) + e) * S`.
+4. **Block sum** for later blocks: `S(y,bx) = sum(u) * S * 16 / n`.
+
+Divisions truncate. Decoders reject malformed tables, knots out of range,
+samples outside the bit depth, overrun streams and unknown tile modes.
+
+**Canonical encoder** (required for byte-identical conformance; any legal
+choice decodes). With `lo`, `hi` the block's smallest and largest source sample
+and `C` the step of `c`:
+
+- `C = 1`: use `c`;
+- else `hi + floor(C/2) >= white`: use knot 0, so clipped areas stay exact;
+- else `2*C > 3*step(knot(lo)) + 1`: use `knot(lo)`, which protects dark detail
+  beside bright areas;
+- else use `c`.
+
+A source sample `v` becomes `floor((v + half) / S) * S` with `half = floor(S/2)`.
+For even `S`, subtract 1 from `half` when `(left ^ up) & 1`, where `left` (0 in
+column 0) and `up` are the neighbouring **source** samples of the plane. Ties
+then fall both ways and the average brightness does not shift. Use stored mode
+when the coded tile would not be smaller.
+
+**Building the table (non-normative).** Noise variance at code `x` is modelled
+as `read_var + gain * max(0, x - black)`. The reference tools use
+`step = floor(quality * sigma + 0.5)`, at least 1, and add an entry when the
+step has grown by at least 1/16. Quality 1 keeps the error of each sample near
+or below one sigma, about 0.3 sigma RMS at most. The model must come from measurement: platform
+noise profiles were found to overstate sigma 3-5 times at low ISO on one phone.
+An overstated model costs real detail, so when a learned model and a per-frame
+estimate disagree use the lower, and when neither is reliable write no table.
+
 ---
 
 ## 4. LSHD
@@ -448,7 +525,6 @@ Lists every chunk except META and INDX, in file order.
 
 - Future codec id (unassigned): interleaved rANS with context modelling
 - run mode for flat / black tiles
-- near-lossless mode (bounded error, JPEG-LS style)
 - THMB generation guidance, BWF timecode export
 
 
@@ -467,6 +543,6 @@ payload depth. Preserve valid `dynamic_black_level` / `dynamic_white_level`
 (or the existing flat `dynamicBlackLevel` / `dynamicWhiteLevel` fields) per frame.
 A container white level cannot establish the information-bearing sensor precision.
 
-The `dcg14_gbrg_codec1` through `dcg14_gbrg_codec4` golden vectors cover all
-codecs with values above 1023 and nonzero low bits. They are synthetic codec
+The `dcg14_gbrg_codec1` through `dcg14_gbrg_codec4` golden vectors cover
+codecs 1-4 with values above 1023 and nonzero low bits. They are synthetic codec
 conformance fixtures, not evidence of any camera's ADC precision.
