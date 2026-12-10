@@ -100,7 +100,7 @@ the original decoder and SHA-256 checked against the benchmark inputs:
   complete DNGs (24,970,626 bytes each) before and after compaction, and the TUI
   opened the compact take. Both tools compile. Live FUSE mounting
   and FSKit runtime were not tested; support uses their existing shared decoder.
-- No RawLens changes. No GPL implementation source was read or copied, and
+- No app changes. No GPL implementation source was read or copied, and
   the delivered codec has no GPL or Zstd dependency. Nothing was pushed.
 
 ## Reproduction

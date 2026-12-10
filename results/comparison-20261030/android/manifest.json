@@ -134,7 +134,7 @@
   "native_source_sha256": "5667eea6d6f571aa86ae7e480d0b8d41291a6746d9bd213a3868a971591d89fe",
   "device": "see system details",
   "device_batch_sha256": "054d7cdc98b4cb60f9db14af03f999ac329a0b6b473e150916ce39f4535bb6e6",
-  "corpus_preparation_invocation": "bench/comparison/run.py --binary /tmp/crs-comparison-host/craw_compare --takes /Users/monikamalinowska/Downloads/IMG_20261027_124350_527_VID.craw /Users/monikamalinowska/Downloads/IMG_20261027_124417_257_VID.craw --jxl-source /Users/monikamalinowska/AndroidStudioProjects/RawLens/third_party/libjxl --out results/comparison-20261030/host --work /tmp/craw-comparison-inputs --reps 5 --warmups 1 --samples 3 --threads 1 4",
+  "corpus_preparation_invocation": "bench/comparison/run.py --binary /tmp/crs-comparison-host/craw_compare --takes ~/Downloads/IMG_20261027_124350_527_VID.craw ~/Downloads/IMG_20261027_124417_257_VID.craw --jxl-source /path/to/libjxl --out results/comparison-20261030/host --work /tmp/craw-comparison-inputs --reps 5 --warmups 1 --samples 3 --threads 1 4",
   "invocation": "bench/comparison/device_batch.py --host-results results/comparison-20261030/host --binary /tmp/crs-comparison-android/craw_compare --device-info /tmp/crs-device-info.txt --out results/comparison-20261030/android --sustain 60 --sustain-modes craw1 craw2 craw3 craw4 jxl-e1-mosaic jxl-e1-planes jxl-e2-mosaic jxl-e2-planes jxl-e3-mosaic jxl-e3-planes",
   "staged_raw_sha256_verified": true,
   "sustained_expected_pairs": 10,

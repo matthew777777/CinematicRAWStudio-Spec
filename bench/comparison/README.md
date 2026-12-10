@@ -162,8 +162,8 @@ inputs; the current uint16 JXL path does not support 8-bit source input in this
 pinned library and fails rather than silently rescaling. Do not claim third-party adoption or
 editor interoperability from these codec results.
 
-The existing RawLens acceptance procedure additionally checks real recorded
+A recording app's acceptance test should additionally check real recorded
 FRAM timestamps, >=29.5 fps, <=50 ms gaps, codec, finalized footer, sound,
 queue/acquisition losses and longer thermal runs. Neither the host benchmark
-nor this isolated device loop replaces that test. See
+nor this isolated device loop replaces such a test. See
 [BENCHMARKS.md](../../BENCHMARKS.md).

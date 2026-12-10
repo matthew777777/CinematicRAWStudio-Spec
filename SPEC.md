@@ -594,7 +594,7 @@ u8[] interleaved samples
 ```
 F32 can represent values outside the normalized range without integer storage
 clipping; it does not prevent microphone/ADC or upstream processing clipping.
-The format also supports S16/S24. Current RawLens capture uses S16; readers
+The format also supports S16/S24. Recorders commonly capture S16; readers
 must follow each AUDI chunk's format field rather than assume F32 capture.
 
 ## 6. IMU_
@@ -611,7 +611,7 @@ accelerometer use the same raw Android sensor axes; META records
 `front`) so readers can map them to the image. Frame JSON may carry
 `rollingShutterSkew` (ns, first to last row).
 
-Compatibility: early RawLens takes without `imuAxes` but with
+Compatibility: early takes without `imuAxes` but with
 `"gyroMapperVersion": 1` stored gyroscope samples rotated into a camera
 frame M = Rz(90 deg - sensorOrientation) * [[0,1,0],[1,0,0],[0,0,-1]] (x
 negated for front cameras); readers recover Android axes with M transposed.

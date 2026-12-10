@@ -41,7 +41,7 @@ the 16 frames, frame CRC off:
 Apple M1, same method, other jobs running: Dense 21.7 / 41.0 ms, Balanced
 23.3 / 59.6, Compact 83.2 / 63.9, Live 8.6 / 18.6.
 
-Three encoder workers, one frame each (RawLens's arrangement), same 12.5 MP
+Three encoder workers, one frame each (a recorder's arrangement), same 12.5 MP
 10-bit frame in memory, on the phone:
 
 | codec | s | fps overall | fps last 10 s | MB/s at 30 fps |
@@ -52,7 +52,7 @@ Three encoder workers, one frame each (RawLens's arrangement), same 12.5 MP
 
 This is codec throughput from RAM. Camera, preview, audio, storage and recorder
 queues were not running, so it does not prove sustained capture. Dense needs
-roughly twice Live's CPU; whether that fits beside the rest of RawLens, and what
+roughly twice Live's CPU; whether that fits beside the rest of a camera app, and what
 it does to battery and heat, needs a recorder test.
 
 ## Where the gain comes from
@@ -81,6 +81,6 @@ footprint). The last is the most promising next step.
 - About 12,000 corrupted payloads under AddressSanitizer/UBSan: no findings.
 - A real 30-frame burst recompressed with `craw_compact --codec 5`; every frame verified.
 
-Not done: RawLens integration, real high-ISO footage, other cameras, the pinned
+Not done: app integration, real high-ISO footage, other cameras, the pinned
 `bench/comparison` harness (its CMake file lists the new sources, but it was not
 rebuilt and still runs codecs 1-4 only).

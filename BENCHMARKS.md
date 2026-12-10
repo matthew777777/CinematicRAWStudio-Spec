@@ -11,7 +11,7 @@ it is not implied by the format name, prediction method or entropy coder.
 |---:|---|---|---|
 | 1 | CRAW Balanced — Legacy (CRAW-Fast) | colour differences, MED, causal block-adaptive Rice | deprecated; no smaller than Live, slower both ways |
 | 2 | CRAW Live v1 — Legacy (CRAW-Live) | left prediction, adaptive fixed-width blocks | deprecated; larger than Live |
-| 3 | CRAW Live (CRAW-Live v2) | four-neighbour prediction, adaptive fixed-width blocks, optional patches | current RawLens Live recording choice |
+| 3 | CRAW Live (CRAW-Live v2) | four-neighbour prediction, adaptive fixed-width blocks, optional patches | live recording |
 | 4 | CRAW Compact — Legacy (CRAW-Compact) | per-tile predictor search, explicit block Rice parameters | deprecated; larger and slower than Dense |
 | 5 | CRAW Dense | per-tile least-squares prediction across colour planes, contextual Rice, four bit streams | smallest lossless files; about codec 1's encode cost |
 | 6 | CRAW Live VL — Visually Lossless | rounding to a step below the measured noise, four-neighbour prediction, causal block-adaptive Rice | smaller live recordings; lossy; needs a measured noise model |
@@ -69,9 +69,7 @@ sizes beside lossless ones without saying that it is lossy.
   Camera2 acquisition, recorder queue health, preview, sound or storage.
 - End-to-end acceptance must separately record actual frame timestamps,
   frame gaps, acquisition/queue/commit losses, memory, thermal state, sound,
-  finalization and playback. See RawLens's
-  [recording acceptance procedure](https://github.com/matthew777777/RawLens/blob/main/docs/refactor/craw-recording-performance.md).
-  No frame duplication may
+  finalization and playback. No frame duplication may
   be used to inflate capture throughput.
 
 ## Historical evidence and open gates
