@@ -65,7 +65,7 @@ mismatches per chunk without aborting the whole file.
 | `LSHD` | on change   | lens shading / vignetting map (§4)          |
 | `AUDI` | many        | audio block (§5)                            |
 | `IMU_` | many        | gyro / accelerometer block (§6)             |
-| `THMB` | ~1 / second | i64 timestamp_ns, then a JPEG               |
+| `THMB` | 1 or more   | preview picture (§1.5)                      |
 | `INDX` | 1, last     | seek index (§7)                             |
 
 ### 1.4 Trailer
@@ -78,6 +78,26 @@ mismatches per chunk without aborting the whole file.
 A file without a valid trailer is a crashed recording; readers recover it by
 scanning chunks forward from offset 16 and stopping at the first truncated
 or corrupt chunk.
+
+### 1.5 THMB (preview picture)
+
+```
+i64  timestamp_ns      of the frame shown
+u8[] JPEG              baseline, 8-bit, 3 components, to end of chunk
+```
+
+Lets galleries and file browsers show a take without decoding RAW. The JPEG is
+sRGB and already upright: readers apply no orientation.
+
+- Writers should store one THMB **between META and the first FRAM**. A reader
+  then finds it by walking chunks from offset 16 and can stop at the first
+  `FRAM`, without seeking or reading the index. 480 pixels on the long side is
+  enough (about 30 KB).
+- More THMB chunks may follow for scrubbing. The first one represents the take.
+- It is optional: takes without one need a frame decoded. Readers must accept a
+  THMB anywhere after META, and ignore one with a bad CRC.
+
+`examples/android/CrawPreview.kt` is a complete reader in one file.
 
 ---
 
@@ -599,7 +619,7 @@ Lists every chunk except META and INDX, in file order.
 
 - Future codec id (unassigned): interleaved rANS with context modelling
 - run mode for flat / black tiles
-- THMB generation guidance, BWF timecode export
+- BWF timecode export
 
 
 ### Composed DCG/DSG RAW and recording bit depth

@@ -1011,6 +1011,12 @@ class Writer:
         self._put(b"LSHD", ts_ns, struct.pack("<qIHH", ts_ns, map_id, w, h) +
                   np.asarray(gains, "<f4").tobytes())
 
+    def add_thumbnail(self, ts_ns, jpeg: bytes):
+        """Preview JPEG (SPEC 1.5): upright sRGB; call before the first frame."""
+        if jpeg[:2] != b"\xff\xd8":
+            raise ValueError("not a JPEG")
+        self._put(b"THMB", ts_ns, struct.pack("<q", ts_ns) + jpeg)
+
     def close(self):
         idx_off = self.f.tell()
         body = struct.pack("<I", len(self.index)) + b"".join(
@@ -1018,6 +1024,14 @@ class Writer:
         self.f.write(chunk(b"INDX", body))
         self.f.write(struct.pack("<Q", idx_off) + TRAILER_MAGIC)
         self.f.close()
+
+
+def read_thumbnail(path):
+    """The take's preview JPEG, or None."""
+    for fourcc, _, payload, ok in read_chunks(path):
+        if fourcc == b"THMB" and ok and payload[8:10] == b"\xff\xd8":
+            return payload[8:]
+    return None
 
 
 def read_chunks(path):

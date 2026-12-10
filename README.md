@@ -54,6 +54,8 @@ menu shortcut and Open With registration. Installers do not run tests.
 
 ## Format at a glance
 
+- Embedded JPEG previews for galleries: one-file Android reader in
+  [examples/android/CrawPreview.kt](examples/android/CrawPreview.kt)
 - Chunked container (header, META JSON, FRAM, AUDI, IMU_, LSHD, THMB, INDX,
   trailer), CRC32C on every chunk, optional raw-frame CRC, crash-recoverable.
 - Codec **CRAW Balanced** (codec 1, historical name CRAW-Fast): four CFA planes with green-difference
