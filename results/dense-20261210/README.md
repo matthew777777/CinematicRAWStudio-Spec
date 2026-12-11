@@ -1,5 +1,10 @@
 # Codec 5: CRAW Dense — 2026-12-10
 
+This report documents the codec 5 experiment and its validation as of 2026-12-10. It compares payload size and isolated encoding/decoding cost on 16 frames from one phone. Ten frames were held out from tuning, but the corpus contains no real high-ISO footage.
+
+The headline size result is therefore evidence on this corpus, not proof that Dense beats JPEG XL or other codecs across cameras, ISO ranges or scenes. The speed tests run from memory and do not establish sustained camera recording. Keep these limits attached when quoting the tables.
+
+
 **10.9 % smaller than Compact, 21.9 % smaller than Live and 5.7 % smaller than
 JPEG XL effort 3 on 16 real frames, at about the encode cost of codec 1.** It is
 the first CRAW codec to pass the roadmap's JPEG XL size gate: smaller than
