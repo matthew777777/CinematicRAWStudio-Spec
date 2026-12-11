@@ -1,5 +1,10 @@
 # Codec ranking and CRAW Auto — 2026-12-10
 
+This dated report measures six codec modes on a small set of frames from one MT6878 phone, then checks whether isolated codec-speed measurements predict a simple queued recording workload. It is evidence for that device and test setup only—not a guarantee of camera capture performance.
+
+The report separates payload size, isolated codec throughput and a short queue simulation. In particular, the queue test is not a full Camera2 recorder test with preview, audio, storage and thermal soak. Read the limitations before using these figures to select a production recording mode.
+
+
 ## All six codecs on the same frames
 
 One thread on one MT6878 big core (Xiaomi 25080RABDG), CPU time, minimum of
