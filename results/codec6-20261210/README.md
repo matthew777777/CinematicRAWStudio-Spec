@@ -1,5 +1,10 @@
 # Codec 6 (CRAW Live VL), 2026-12-10
 
+This report measures **lossy** CRAW Live VL against lossless modes on footage from one MT6878 phone. The reported size reductions are not lossless compression gains: codec 6 rounds samples using a noise estimate, so the original sensor values cannot be reconstructed exactly.
+
+The tables report payload sizes and measured sample error, followed by isolated phone timings. The final section lists what was not tested. In particular, these results do not establish perceptual transparency, compatibility across other sensors, or sustained camera recording with the rest of the app running.
+
+
 Footage from one phone (MT6878, 10-bit GBRG). Payload sizes only. Codec 6 is
 **lossy**; codecs 1 and 3 are lossless. Noise models are the calibrated ones,
 gain = 2.5e-4 x ISO.
