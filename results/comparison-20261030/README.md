@@ -1,5 +1,12 @@
 # Same-RAW CRAW / JPEG XL comparison — 2026-10-30
 
+This folder contains the full record for one controlled CRAW-versus-JPEG XL comparison: a shared six-frame RAW corpus, separate host and Android reports, per-frame CSV files, manifests, build details and the source snapshot used for the run.
+
+**Headline:** the four CRAW modes tested on that date were larger than the best measured JPEG XL configuration on all six frames. This result applies only to this small 10-bit, ISO-50 corpus from one phone. It is not a universal codec ranking and does not include full-container overhead or camera capture.
+
+Use the [method and reproduction guide](../../bench/comparison/README.md) to understand the test. The host and phone reports contain different timing measurements; do not merge them into one performance table.
+
+
 - [Host report](host/REPORT.md), [per-frame CSV](host/summary.csv),
   [manifest](host/manifest.json), [compiler/build commands](host/build.json).
 - [Android report](android/REPORT.md), [per-frame CSV](android/summary.csv),
