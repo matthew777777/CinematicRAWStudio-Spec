@@ -1,5 +1,16 @@
 # Cinematic RAW Studio (.CRAW) — Format Specification v0.2 (draft)
 
+## Reader's guide
+
+This document defines the bytes and metadata stored in a `.craw` file. It is the technical contract for people implementing a compatible writer or reader; it is not an end-user tutorial.
+
+- **Normative rules:** the requirements in this document define this draft format. When wording is ambiguous, the Python reference implementation at `reference/craw.py` is the project tie-breaker.
+- **Compatibility:** this is draft version 0.2, not a frozen 1.0 standard. Do not reuse an assigned codec ID for a different payload syntax. Review container-version changes for reader compatibility.
+- **Lossless versus lossy:** codec IDs 1–5 are lossless; codec 6 is lossy. IDs 1, 2 and 4 are deprecated but remain part of the reader compatibility set.
+- **Related documents:** [Getting started](GETTING_STARTED.md) explains how to use the tools; [codec evidence](BENCHMARKS.md) explains the measured tradeoffs.
+
+The specification below is intentionally precise. Keep its field sizes, offsets, endianness, checksums and codec bitstream rules intact when implementing a reader or writer.
+
 SPDX-License-Identifier: Apache-2.0
 
 Status: **draft**, not yet frozen as v1.0. Every rule here is normative; the
