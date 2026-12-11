@@ -1,5 +1,10 @@
 # Codec 4: Desktop Compact — 2026-10-28
 
+This is the original engineering report for codec ID 4. It records why Compact was retained as an offline archival option rather than accepted as a live-recording codec: it reduced payload size on the tested frames, but its encode and decode costs missed the live target by a wide margin.
+
+All figures below are historical measurements from the stated host and eight-frame corpus. They are not current universal performance claims. Codec 4 is deprecated; see [the current codec registry](../../BENCHMARKS.md) for status and newer comparisons.
+
+
 **Delivered the desktop fallback. The live goal was not achieved.** Compact is
 52,278,526 bytes across the eight real frames, **9.57% smaller than Live v2**:
 11.9–12.2% on the daylight frames, 7.9–8.3% on the high-ISO frames.
