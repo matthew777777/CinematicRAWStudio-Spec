@@ -1,5 +1,10 @@
 # Reproducible CRAW / JPEG XL RAW comparison
 
+This is the benchmark recipe, not a claim that one format is universally better. It describes how to build and run the same-RAW comparison, what is included in timing, and which outputs must be retained so another developer can reproduce the result.
+
+The dated [2026-10-30 comparison](../../results/comparison-20261030/README.md) contains the actual host and Android measurements. Read its corpus and limitations before quoting any result. The test compares independent frame payloads; it does not compare complete CRAW files with audio and metadata, and it does not measure a camera recording pipeline.
+
+
 This measures the implemented codecs before proposing another one. It does not
 change codec syntax or integrate JPEG XL into the CRAW container.
 
