@@ -1,5 +1,12 @@
 # Compression and performance evidence
 
+This page is the evidence index for CRAW's six assigned frame-codec IDs. It is for readers comparing compression, CPU cost and recording suitability—not a promise of performance on every camera or computer.
+
+**Quick reading:** IDs 1–5 reconstruct the stored RAW samples exactly. ID 6 (Live VL) is lossy. IDs 1, 2 and 4 are deprecated; for new recordings, consider 3 (Live), 5 (Dense, lossless) or 6 (Live VL, lossy) according to the required fidelity and measured workload. Codec names are labels; the numeric ID defines the on-disk format.
+
+Start with the registry below, then use the linked dated reports for the actual test inputs and measurements. The reports are deliberately kept separate: different dates, devices and corpora are not one comparable benchmark.
+
+
 CRAW is an independent-frame RAW container and codec family. Codecs 1-5 are
 lossless; codec 6 is lossy, with error kept below the sensor noise. Its
 compression advantage over other formats must be measured on identical samples;
