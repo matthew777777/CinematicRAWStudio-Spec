@@ -1,4 +1,9 @@
-# CRAW / JPEG XL comparison
+# CRAW / JPEG XL comparison — Android
+
+This is the Android device report for the 2026-10-30 same-RAW benchmark. It records isolated in-memory frame encode/decode results on the named Xiaomi device. It is not a measurement of Camera2 capture, preview, audio, storage or a sustained recording session.
+
+The corpus, source hashes and comparison rationale are documented in the [run summary](../README.md). The [benchmark method](../../../bench/comparison/README.md) explains the process model, timing boundaries and reproducibility requirements.
+
 
 Platform: **Android Xiaomi 25080RABDG / MT6878**. Run started 2026-10-30T07:52:00Z.
 
