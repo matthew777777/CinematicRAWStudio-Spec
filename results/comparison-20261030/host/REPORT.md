@@ -1,4 +1,9 @@
-# CRAW / JPEG XL comparison
+# CRAW / JPEG XL comparison — Host
+
+This is the macOS host report for the 2026-10-30 same-RAW benchmark. It records isolated in-memory frame encode/decode results on the named Apple arm64 host. It is not a measurement of a phone, camera recorder or complete CRAW file workflow.
+
+The corpus, source hashes and comparison rationale are documented in the [run summary](../README.md). The [benchmark method](../../../bench/comparison/README.md) explains the process model, timing boundaries and reproducibility requirements.
+
 
 Platform: **macOS-27.0.1-arm64-arm-64bit**. Run started 2026-10-30T07:48:47Z.
 
