@@ -1,5 +1,10 @@
 # Desktop installer notes
 
+This is the maintainer reference for the macOS, Linux and Windows installer scripts. It documents their side effects, environment variables, paths and platform-specific implementation. For end-user setup, use [Getting started](../GETTING_STARTED.md) instead.
+
+Installer documentation is not a substitute for actually running the scripts on each supported operating system. Treat platform support as verified only where a dated test result exists.
+
+
 The public instructions are in [GETTING_STARTED.md](../GETTING_STARTED.md).
 `install.sh` handles macOS and apt/dnf/pacman Linux; `install.ps1` handles
 Windows 10/11 x64. Both fetch all four repos and build Release executables.
