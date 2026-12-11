@@ -1,5 +1,10 @@
 # Cinematic RAW Studio (.CRAW) — Roadmap
 
+This is an engineering status snapshot, not a release promise or a user manual. Completed milestones mean the described implementation work exists; they do not automatically mean every platform, camera, editor or sustained recording mode has passed acceptance testing. The evidence and limits are linked below and called out in each milestone.
+
+For current user workflows, start with [Getting started](GETTING_STARTED.md). For exact file and codec rules, use the [draft format specification](SPEC.md).
+
+
 | # | Milestone | Status |
 |---|-----------|--------|
 | 1 | Repos (Spec / Encoder / Decoder), Apache-2.0, C++20, CMake, NDK arm64 + armv7 builds, device harness | done |
