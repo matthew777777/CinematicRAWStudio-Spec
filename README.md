@@ -1,106 +1,114 @@
-# Cinematic RAW Studio (.CRAW)
+# Cinematic RAW Studio
 
-A RAW video format for phone cameras, lossless or (codec 6, optional) visually lossless — Bayer frames, 32-bit float
-audio, gyro/accelerometer, lens distortion & intrinsics, and lens-shading
-(vignetting) maps — with an open encoder, decoder and tools that take it into
-DaVinci Resolve and other editors. Apache-2.0.
+Cinematic RAW Studio is an open format and a set of tools for recording and working with camera RAW video in a single `.craw` file.
 
-**New here? → [GETTING_STARTED.md](GETTING_STARTED.md)** (Mac, Linux and Windows).
+A take can contain sensor frames, capture metadata, audio, motion samples, lens calibration, lens-shading maps and preview images. The desktop tools can inspect a take, verify it, export CinemaDNG and WAV, mount it for an editor, or render graded video. The Android app can open, grade and edit takes on a phone.
 
-## Repositories
+**New to the project?** Start with [Getting started](GETTING_STARTED.md). It covers installation and the first workflows on macOS, Linux and Windows.
 
-| repo | what it is |
-|------|-----------|
-| **CinematicRAWStudio-Spec** (this) | format spec, Python reference, golden vectors, device benchmark harness, installers and helper scripts |
-| [CinematicRAWStudio-Encoder](https://github.com/matthew777777/CinematicRAWStudio-Encoder) | C++20 encoder + streaming writer, `craw_enc`, `craw_bench` |
-| [CinematicRAWStudio-Decoder](https://github.com/matthew777777/CinematicRAWStudio-Decoder) | C++20 decoder + reader, `craw_dec`, `craw2dng`, `craw_mount`, FSKit module |
-| [CinematicRAWStudio-TUI](https://github.com/matthew777777/CinematicRAWStudio-TUI) | `craw-tui`: terminal browser, grading and renderer (ProRes, DNxHR, HEVC, H.264, AV1, CinemaDNG) |
-| [CinematicRAWStudio-Android](https://github.com/matthew777777/CinematicRAWStudio-Android) | first-party Android player/editor and CinemaDNG/video export |
+## What is in this project?
 
-## Install all desktop tools
+The format and tools are split across five repositories:
 
-**Mac and Linux — paste in Terminal:**
+| Repository | What it provides |
+|---|---|
+| [Spec](https://github.com/matthew777777/CinematicRAWStudio-Spec) (this repository) | The file-format specification, reference implementation, test vectors, benchmark methodology and desktop installer. |
+| [Encoder](https://github.com/matthew777777/CinematicRAWStudio-Encoder) | A C++20 library and command-line tools for writing CRAW recordings. |
+| [Decoder](https://github.com/matthew777777/CinematicRAWStudio-Decoder) | A C++20 reader, integrity checker, CinemaDNG/WAV exporter and virtual filesystem mount. |
+| [TUI](https://github.com/matthew777777/CinematicRAWStudio-TUI) | A terminal-based browser, RAW developer and video renderer. |
+| [Android](https://github.com/matthew777777/CinematicRAWStudio-Android) | A phone app for viewing, grading and editing CRAW footage. |
+
+The repositories are developed separately. The desktop installer checks out and builds the desktop components together.
+
+## Install the desktop tools
+
+Choose your operating system.
+
+**macOS or Linux — Terminal**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/matthew777777/CinematicRAWStudio-Spec/main/scripts/install.sh | bash
 ```
 
-**Windows 10/11 x64 — paste in PowerShell:**
+**Windows 10/11 x64 — PowerShell**
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/matthew777777/CinematicRAWStudio-Spec/main/scripts/install.ps1)))
 ```
 
-Open a new terminal after installation. No separate repo setup is needed.
-System dependencies may ask for your password or Windows permission.
+Open a new terminal when installation finishes. The installer builds the Encoder, Decoder and TUI and installs the `craw` command and related tools. It does not run the test suites.
+
+See [Getting started](GETTING_STARTED.md) for platform prerequisites, Resolve setup, phone transfer and troubleshooting. See [installer details](scripts/INSTALLATION.md) before changing or scripting the installation.
+
+## Common tasks
 
 ```sh
-craw                         # browse, preview, grade and render
-craw mount "take.craw"       # open a CinemaDNG folder for Resolve
+craw                         # open the browser and editor
+craw info "take.craw"        # inspect recording metadata
+craw verify "take.craw"      # check container integrity
+craw mount "take.craw"       # mount as a CinemaDNG sequence
 craw unmount                 # close mounted takes
-craw export "take.craw"      # save CinemaDNG + WAV as normal files
-craw pull --mount            # copy and open the latest phone take
+craw export "take.craw"      # write CinemaDNG frames and WAV
+craw pull --mount            # copy the newest phone take and mount it
 ```
 
-[Step-by-step guide](GETTING_STARTED.md) ·
-[Installer details for developers](scripts/INSTALLATION.md)
+For rendered video, use the editor or the TUI export command:
 
-The shared installer fetches and builds Encoder, Decoder and TUI. It installs
-`craw`, `craw-tui`, `craw_enc`, `craw_bench`, `craw_dec`, `craw2dng`,
-`craw_mount`, and the `craw-mount`/`craw-unmount`/`craw-pull` aliases.
-Mac gets Mount/Unmount apps; Linux gets a menu entry; Windows gets a Start
-menu shortcut and Open With registration. Installers do not run tests.
-
-## Format at a glance
-
-- Embedded JPEG previews for galleries: one-file Android reader in
-  [examples/android/CrawPreview.kt](examples/android/CrawPreview.kt)
-- Chunked container (header, META JSON, FRAM, AUDI, IMU_, LSHD, THMB, INDX,
-  trailer), CRC32C on every chunk, optional raw-frame CRC, crash-recoverable.
-- Codec **CRAW Balanced** (codec 1, historical name CRAW-Fast): four CFA planes with green-difference
-  prediction, MED predictor, block-adaptive Golomb-Rice (16-sample blocks,
-  causal parameter — no side information), 128x128 independent tiles.
-- Historical reports: Fast produced 3.6–5.0 bits/pixel on selected phone footage;
-  earlier MT6878 reports quote 650–700 MPix/s. These are configuration-specific
-  figures, not sustained recording or JPEG XL superiority guarantees.
-- For new recordings: 3 Live (fastest), 5 Dense (smallest lossless files) and
-  6 Live VL (lossy). 1 Balanced, 2 Live v1 and 4 Compact are deprecated but stay
-  readable. IDs and historical metadata names remain compatible.
-- [Evidence, codec registry and limits](BENCHMARKS.md) ·
-  [reproducible CRAW/JPEG XL comparison](bench/comparison/README.md).
-
-Details: [SPEC.md](SPEC.md) · roadmap and measurements: [PLAN.md](PLAN.md).
-
-## Developer workflow
-
+```sh
+craw-tui export -f "take.craw" -F prores422hq -o "exports"
 ```
-python3 -m unittest discover -s tests       # reference codec + container
-python3 reference/make_vectors.py           # regenerate golden vectors
-ci/device_bench.sh                          # build arm64, run on a phone (adb or DEVICE_SSH), perf gate
+
+The available export formats depend on the FFmpeg build installed on the computer. Run `craw-tui profiles` to see the formats available on that system.
+
+## The CRAW file
+
+CRAW is a chunked container. It stores frame payloads alongside the information needed to interpret them. Audio and motion data use the same recording time base as the video; calibration and lens data travel with the take rather than depending on a camera database.
+
+The format is currently **draft version 0.2**. It is not yet frozen as version 1.0. The specification defines the file layout and codec payloads; the Python reference implementation and golden test vectors are used to check compatible implementations.
+
+### Codec choices
+
+| ID | Name | What it means |
+|---:|---|---|
+| 1 | CRAW Balanced — Legacy | Lossless; deprecated, retained for old recordings. |
+| 2 | CRAW Live v1 — Legacy | Lossless; deprecated, retained for old recordings. |
+| 3 | CRAW Live | Lossless recording codec. |
+| 4 | CRAW Compact — Legacy | Lossless offline codec; deprecated, retained for compatibility. |
+| 5 | CRAW Dense | Lossless archive codec. |
+| 6 | CRAW Live VL | Lossy; rounds samples below the estimated sensor-noise level. |
+
+Codec IDs are permanent identifiers. Do not save a menu position or display name in place of the ID. Codec 6 is not mathematically lossless: once the noise-level rounding has happened, a decoder cannot restore the original samples. Codecs 1, 2 and 4 remain readable but should not be selected for new recordings.
+
+See [the full format specification](SPEC.md) and [codec and benchmark notes](BENCHMARKS.md) for exact behaviour and evidence. Historical benchmark numbers are measurements of particular inputs and devices, not guarantees of sustained camera recording performance.
+
+## Build and test the reference implementation
+
+From this repository:
+
+```sh
+python3 -m unittest discover -s tests
+python3 reference/make_vectors.py
 ```
-`ci/device_bench.sh` pushes Release binaries, runs the conformance vectors and
-throughput benchmarks on the device, stores JSON under `results/<device>/` and
-fails on >5 % throughput or any compression regression versus
-`perf_baseline.json` (`UPDATE_BASELINE=1` to accept new numbers).
+
+The first command runs the Python reference tests. The second regenerates the shared golden vectors; review the resulting changes before committing them.
+
+For the phone-side device benchmark harness:
+
+```sh
+ci/device_bench.sh
+```
+
+The harness builds and runs on a connected device (or a configured remote device), records results under `results/` and compares them with `perf_baseline.json`. Read [BENCHMARKS.md](BENCHMARKS.md) before interpreting or updating a baseline.
+
+## Documentation map
+
+- [Getting started](GETTING_STARTED.md) — install the tools and complete common workflows.
+- [Format specification](SPEC.md) — normative container and codec details.
+- [Benchmarks](BENCHMARKS.md) — codec registry, test methodology and limits of performance claims.
+- [Installer reference](scripts/INSTALLATION.md) — installer options and behaviour.
+- [Comparison benchmark](bench/comparison/README.md) — reproducible CRAW/JPEG XL comparison.
+- [Development plan](PLAN.md) — current engineering plan and recorded decisions.
 
 ## License
 
-Apache-2.0 (code). See [NOTICE](NOTICE).
-
-
-## Codec display names
-
-| ID | Display name | Historical names / aliases |
-|---:|---|---|
-| 1 | **CRAW Balanced — Legacy** (deprecated) | CRAW Balanced, CRAW-Fast, Fast |
-| 2 | **CRAW Live v1 — Legacy** (deprecated) | CRAW-Live, CRAW-Live v1, Live v1 |
-| 3 | **CRAW Live** | CRAW-Live v2, Live v2 |
-| 4 | **CRAW Compact — Legacy** (deprecated) | CRAW-Compact, Compact — Offline, Desktop Compact |
-| 5 | **CRAW Dense** | — |
-
-These are display names. Codec IDs, encoded bytes, saved numeric preferences
-and legacy metadata strings retain their existing meanings. Existing recordings
-are not rewritten. Historical benchmark reports keep their original labels;
-use the IDs to match them to this table. New recordings use Live, Dense or Live VL.
-Deprecated codecs stay readable for good; another codec beats each of them (see
-the Spec's BENCHMARKS.md).
+The code in this repository is licensed under Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
