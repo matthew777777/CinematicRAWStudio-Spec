@@ -1,5 +1,10 @@
 # CRAW: install, open, edit
 
+This guide is for someone who wants to use a CRAW recording without building the source repositories. Follow the install section for your operating system, then choose either the virtual CinemaDNG mount workflow or a normal file export.
+
+**Before installing:** the commands below download and execute installer scripts from this project's GitHub `main` branch. Review the scripts first if you do not want to run remote code directly. The installer builds the desktop Encoder, Decoder and TUI tools; it does not install the Android camera app.
+
+
 Choose your system, paste its install line, and follow any system prompts.
 The installer gets all four repos, installs dependencies, and builds the
 desktop tools. You do not need to clone or build each repo yourself.
