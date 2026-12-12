@@ -90,7 +90,11 @@ try {
     }
     $script:BuildLog = Join-Path $env:LOCALAPPDATA 'CRAW\install.log'
     New-Item -ItemType Directory -Force (Split-Path $script:BuildLog -Parent) | Out-Null
-    Set-Content -Path $script:BuildLog -Value 'CRAW desktop build'
+    # *>> appends UTF-16LE on Windows PowerShell 5.1 and UTF-8 (no BOM) on
+    # PowerShell 7; seed the log (with BOM) in the matching encoding so
+    # cmake's output appended below does not corrupt it (mixed-encoding log).
+    $logEncoding = if ($PSVersionTable.PSVersion.Major -ge 7) { [Text.Encoding]::UTF8 } else { [Text.Encoding]::Unicode }
+    [IO.File]::WriteAllText($script:BuildLog, "CRAW desktop build`r`n", $logEncoding)
     $spec = Join-Path $SourceRoot 'CinematicRAWStudio-Spec'
     if (-not (Test-Path "$spec\scripts\desktop\craw.py")) { throw 'The selected branch does not contain the desktop installer. Use the published branch or a local checkout.' }
     $mount = if ($NoMount) { 'OFF' } else { 'ON' }
