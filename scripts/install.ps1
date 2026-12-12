@@ -17,7 +17,10 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     } else {
         & $Program @Arguments
     }
-    if ($LASTEXITCODE -ne 0) { throw "$Program failed (exit $LASTEXITCODE). Build details: $script:BuildLog. Fix the reported problem, then rerun this command." }
+    if ($LASTEXITCODE -ne 0) {
+        $detail = if ($script:BuildLog) { " Build details: $script:BuildLog." } else { "" }
+        throw "$Program failed (exit $LASTEXITCODE).$detail Fix the reported problem, then rerun this command."
+    }
 }
 function Refresh-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -81,10 +84,18 @@ try {
                 if (-not (Test-Path "$repo\.git")) { throw "$repo already exists. Choose another -SourceRoot." }
                 $dirty = & git -C $repo status --porcelain
                 if ($LASTEXITCODE -ne 0 -or $dirty) { throw "$repo has local changes. Choose another -SourceRoot to keep them safe." }
-                Invoke-Checked git @('-C',$repo,'fetch','origin',$Ref,'--depth','1')
+                # Older clones are shallow (--depth 1): their FETCH_HEAD is a
+                # parentless root, so --ff-only merge fails with "refusing to
+                # merge unrelated histories" once upstream moves. Unshallow
+                # those first (these repos are a few MB of history).
+                if ((& git -C $repo rev-parse --is-shallow-repository 2>$null) -eq 'true') {
+                    Invoke-Checked git @('-C',$repo,'fetch','--unshallow','origin',$Ref)
+                } else {
+                    Invoke-Checked git @('-C',$repo,'fetch','origin',$Ref)
+                }
                 Invoke-Checked git @('-C',$repo,'merge','--ff-only','FETCH_HEAD')
             } else {
-                Invoke-Checked git @('clone','--depth','1','--branch',$Ref,"https://github.com/$Owner/CinematicRAWStudio-$part.git",$repo)
+                Invoke-Checked git @('clone','--branch',$Ref,"https://github.com/$Owner/CinematicRAWStudio-$part.git",$repo)
             }
         }
     }
