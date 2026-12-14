@@ -93,7 +93,14 @@ try {
                 } else {
                     Invoke-Checked git @('-C',$repo,'fetch','origin',$Ref)
                 }
-                Invoke-Checked git @('-C',$repo,'merge','--ff-only','FETCH_HEAD')
+                & git -C $repo merge --ff-only FETCH_HEAD 2>$null
+                if ($LASTEXITCODE -ne 0) {
+                    # No fast-forward path: upstream history was rewritten, so
+                    # FETCH_HEAD shares no ancestry with the local clone. The
+                    # tree was verified clean above and this clone is managed
+                    # by this installer, so reset it to the fetched tip.
+                    Invoke-Checked git @('-C',$repo,'reset','--hard','FETCH_HEAD')
+                }
             } else {
                 Invoke-Checked git @('clone','--branch',$Ref,"https://github.com/$Owner/CinematicRAWStudio-$part.git",$repo)
             }
