@@ -988,17 +988,74 @@ def _cells(v, nonneg=True):
     return [float(x) for x in v]
 
 
-def _model(m, black, source=None):
+def _levels(meta, frame_meta):
+    sensor = meta.get("sensor") if isinstance(meta.get("sensor"), dict) else {}
+    black = _cells(frame_meta.get("dynamic_black_level", sensor.get("black_level", 0)))
+    white = frame_meta.get("dynamic_white_level", sensor.get("white_level"))
+    return sensor, black, white if _num(white) else None
+
+
+def _to_codes(rv, g, black, white):
+    """Normalised (DNG NoiseProfile O, S) -> codes; None without levels."""
+    if black is None or white is None or min(white - b for b in black) <= 0:
+        return None
+    rng = [white - b for b in black]
+    return [o * r * r for o, r in zip(rv, rng)], [s * r for s, r in zip(g, rng)]
+
+
+def _evaluate(m, iso, black, white):
+    """SPEC 2.1: one model object of any type at the frame's iso -> codes."""
     if not isinstance(m, dict):
         return None
-    rv, g = _cells(m.get("read_var")), _cells(m.get("gain"))
+    kind = m.get("type", "single")
+    units = m.get("units", "codes")
+    if units not in ("codes", "normalized"):
+        return None
     b = _cells(m["black"]) if "black" in m else black
+    if kind == "single":
+        rv, g = _cells(m.get("read_var")), _cells(m.get("gain"))
+    elif kind == "iso_table":
+        entries = m.get("entries")
+        if not (isinstance(entries, list) and entries and _num(iso)):
+            return None
+        rows = []
+        for e in entries:
+            if not isinstance(e, dict) or not _num(e.get("iso")) or (rows and e["iso"] <= rows[-1][0]):
+                return None
+            eb = _cells(e["black"]) if "black" in e else b
+            row = (e["iso"], _cells(e.get("read_var")), _cells(e.get("gain")), eb)
+            if None in row[1:]:
+                return None
+            rows.append(row)
+        j = sum(r[0] <= iso for r in rows)
+        if j == 0 or j == len(rows):
+            _, rv, g, b = rows[max(j - 1, 0)]
+        else:
+            (i0, rv0, g0, b), (i1, rv1, g1, _) = rows[j - 1], rows[j]
+            t = (iso - i0) / (i1 - i0)
+            rv = [x + t * (y - x) for x, y in zip(rv0, rv1)]
+            g = [x + t * (y - x) for x, y in zip(g0, g1)]
+    elif kind == "generator":
+        c = [_cells(m.get(k), nonneg=False) for k in ("scale_a", "scale_b", "offset_a", "offset_b")]
+        top = m.get("max_analog_iso")
+        if None in c or not _num(iso) or not _num(top) or top <= 0 or iso < 0:
+            return None
+        d = max(1.0, iso / top)
+        g = [max(0.0, sa * iso + sb) for sa, sb in zip(c[0], c[1])]
+        rv = [max(0.0, oa * iso * iso + ob * d * d) for oa, ob in zip(c[2], c[3])]
+        units = "normalized"
+    else:
+        return None
     if rv is None or g is None or b is None:
         return None
-    src = source or m.get("source")
-    if src not in ("measured", "estimated", "platform"):
-        src = "platform"
-    return {"read_var": rv, "gain": g, "black": b, "source": src}
+    if units == "normalized":
+        conv = _to_codes(rv, g, b, white)
+        if conv is None:
+            return None
+        rv, g = conv
+    src = m.get("source")
+    return {"read_var": rv, "gain": g, "black": b,
+            "source": src if src in ("measured", "estimated", "platform") else "platform"}
 
 
 def noise_model(meta, frame_meta=None):
@@ -1006,26 +1063,12 @@ def noise_model(meta, frame_meta=None):
 
     Returns {"read_var": [4], "gain": [4], "black": [4], "source": str}."""
     frame_meta = frame_meta or {}
-    sensor = meta.get("sensor") if isinstance(meta.get("sensor"), dict) else {}
-    black = _cells(frame_meta.get("dynamic_black_level", sensor.get("black_level", 0)))
-    m = _model(frame_meta.get("noise_model"), black)
-    if m:
-        return m
-    table, iso = sensor.get("noise_models"), frame_meta.get("iso")
-    if isinstance(table, list) and table and _num(iso):
-        models = [(e.get("iso"), _model(e, black)) for e in table if isinstance(e, dict)]
-        isos = [i for i, _ in models]
-        if len(models) == len(table) and all(_num(i) and mm for i, mm in models) and \
-                all(a < b for a, b in zip(isos, isos[1:])):
-            j = sum(i <= iso for i in isos)
-            if j == 0 or j == len(models):
-                return models[max(j - 1, 0)][1]
-            (i0, m0), (i1, m1) = models[j - 1], models[j]
-            t = (iso - i0) / (i1 - i0)
-            lerp = lambda k: [a + t * (b - a) for a, b in zip(m0[k], m1[k])]  # noqa: E731
-            return {"read_var": lerp("read_var"), "gain": lerp("gain"),
-                    "black": m0["black"], "source": m0["source"]}
-    white = frame_meta.get("dynamic_white_level", sensor.get("white_level"))
+    sensor, black, white = _levels(meta, frame_meta)
+    iso = frame_meta.get("iso")
+    for m in (frame_meta.get("noise_model"), sensor.get("noise_model")):
+        got = _evaluate(m, iso, black, white)
+        if got:
+            return got
     for prof in (frame_meta.get("noise_profile"), sensor.get("noise_profile")):
         if not isinstance(prof, list):
             continue
@@ -1034,12 +1077,10 @@ def noise_model(meta, frame_meta=None):
         pairs = [p for p in prof if isinstance(p, list) and len(p) == 2 and all(_num(x) for x in p)]
         if len(prof) != 4 or len(pairs) != 4 or min(min(p) for p in pairs) < 0:
             continue
-        if not black or not _num(white) or min(white - b for b in black) <= 0:
+        conv = _to_codes([o for _, o in pairs], [s_ for s_, _ in pairs], black, white)
+        if conv is None:
             return None
-        rng = [white - b for b in black]
-        return {"read_var": [o * r * r for (_, o), r in zip(pairs, rng)],
-                "gain": [s * r for (s, _), r in zip(pairs, rng)],
-                "black": black, "source": "platform"}
+        return {"read_var": conv[0], "gain": conv[1], "black": black, "source": "platform"}
     return None
 
 

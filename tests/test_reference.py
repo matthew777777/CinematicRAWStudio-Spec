@@ -75,28 +75,46 @@ class RoundTrip(unittest.TestCase):
                 craw.encode_frame(raw, 10, 0, codec=6, steps=steps)
 
     def test_noise_model_resolution(self):
+        table = {"type": "iso_table", "source": "measured",
+                 "entries": [{"iso": 100, "read_var": 1.0, "gain": [0.1] * 4},
+                             {"iso": 400, "read_var": 4.0, "gain": [0.4] * 4}]}
         meta = {"sensor": {"black_level": [64] * 4, "white_level": 1023,
-                           "noise_profile": [[1e-3, 1e-6]] * 4,
-                           "noise_models": [{"iso": 100, "read_var": 1.0, "gain": [0.1] * 4},
-                                            {"iso": 400, "read_var": 4.0, "gain": [0.4] * 4,
-                                             "source": "measured"}]}}
+                           "noise_profile": [[1e-3, 1e-6]] * 4, "noise_model": table}}
         own = {"iso": 200, "noise_model": {"read_var": [2, 2, 2, 3], "gain": 0.5, "black": 60}}
-        m = craw.noise_model(meta, own)
+        m = craw.noise_model(meta, own)  # single, type absent
         self.assertEqual(m["read_var"], [2, 2, 2, 3])
         self.assertEqual(m["black"], [60] * 4)
         self.assertAlmostEqual(craw.noise_variance(m, 160, 3), 3 + 0.5 * 100)
-        m = craw.noise_model(meta, {"iso": 200})
+        m = craw.noise_model(meta, {"iso": 200})  # take's ISO table
         self.assertAlmostEqual(m["read_var"][0], 2.0)
         self.assertAlmostEqual(m["gain"][0], 0.2)
+        self.assertEqual(m["source"], "measured")
         self.assertEqual(craw.noise_model(meta, {"iso": 50})["read_var"][0], 1.0)
-        self.assertEqual(craw.noise_model(meta, {"iso": 800})["source"], "measured")
-        m = craw.noise_model(meta, {"noise_model": {"read_var": -1, "gain": 1}})  # malformed: ignored
+        self.assertEqual(craw.noise_model(meta, {"iso": 800})["gain"][0], 0.4)
+        m = craw.noise_model(meta, {"noise_model": {"read_var": -1, "gain": 1}})  # malformed, no iso: profile
         self.assertEqual(m["source"], "platform")
         self.assertAlmostEqual(m["gain"][0], 1e-3 * 959)
         self.assertAlmostEqual(m["read_var"][0], 1e-6 * 959 ** 2)
+        m = craw.noise_model(meta, {"iso": 100, "noise_model": {"type": "spline"}})  # unknown type ignored
+        self.assertEqual(m["read_var"][0], 1.0)
         m = craw.noise_model(meta, {"noise_model": "x", "noise_profile": [[2e-3, 0.0]]})  # frame profile first
         self.assertAlmostEqual(m["gain"][3], 2e-3 * 959)
         self.assertIsNone(craw.noise_model({"sensor": {}}, {"iso": 100}))
+
+    def test_noise_model_generator_and_units(self):
+        gen = {"type": "generator", "scale_a": [2e-6] * 4, "scale_b": -1e-5, "offset_a": [1e-12] * 4,
+               "offset_b": 2e-7, "max_analog_iso": 800}
+        meta = {"sensor": {"black_level": 64, "white_level": 1023, "noise_model": gen}}
+        r = 1023 - 64
+        for iso, d in ((400, 1.0), (1600, 2.0)):
+            m = craw.noise_model(meta, {"iso": iso})
+            self.assertAlmostEqual(m["gain"][1], (2e-6 * iso - 1e-5) * r)
+            self.assertAlmostEqual(m["read_var"][2], (1e-12 * iso * iso + 2e-7 * d * d) * r * r)
+        self.assertEqual(craw.noise_model(meta, {"iso": 1})["gain"][0], 0.0)  # clamped at 0
+        self.assertIsNone(craw.noise_model(meta, {}))  # needs the frame's iso
+        m = craw.noise_model(meta, {"noise_model": {"units": "normalized", "read_var": 1e-6, "gain": 1e-3}})
+        self.assertAlmostEqual(m["gain"][0], 1e-3 * r)
+        self.assertAlmostEqual(m["read_var"][0], 1e-6 * r * r)
 
     def test_hot_pixels_union(self):
         meta = {"sensor": {"hot_pixels": [[3, 1], [0, 0], [99, 0], "x"]}}

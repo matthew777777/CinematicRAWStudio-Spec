@@ -141,7 +141,7 @@ Self-describing: no external camera database. Keys (unknown keys ignored):
     "calibration1": [...], "calibration2": [...],
     "illuminant1": 21, "illuminant2": 17,
     "noise_profile": [[S, O], [S, O], [S, O], [S, O]],
-    "noise_models": [{"iso": 100, "read_var": [..4], "gain": [..4]}, ...],
+    "noise_model": {"type": "iso_table", "entries": [...]},
     "hot_pixels": [[x, y], ...],
     "timestamp_source": "REALTIME"
   },
@@ -182,38 +182,70 @@ var(x, i) = read_var[i] + gain[i] * max(0, x - black[i])
 ```
 
 `read_var` (codes²) is the signal-independent part, `gain` (codes per code above
-black) the shot-noise part. A model is an object:
+black) the shot-noise part. Both depend on the sensor gain, so a take whose ISO
+changes (video with auto exposure, bracketing) needs a model that follows the
+frame's `iso`. A noise model is an object of one of three types:
 
 ```json
-{"read_var": [..4], "gain": [..4], "black": [..4], "source": "measured"}
+{"type": "single",    "read_var": [..4], "gain": [..4]}
+{"type": "iso_table", "entries": [{"iso": 100, "read_var": [..4], "gain": [..4]}, ...]}
+{"type": "generator", "scale_a": [..4], "scale_b": [..4],
+                      "offset_a": [..4], "offset_b": [..4], "max_analog_iso": 800}
 ```
 
-- `black`: optional; defaults to the frame's black level (`dynamic_black_level`,
+- **`single`** (also when `type` is absent): one model, for frames of one
+  gain, e.g. the model a codec 6 frame was rounded with.
+- **`iso_table`**: models measured at several ISOs (as PhotonCamera's
+  per-device tables), `iso` strictly increasing. For a frame's `iso`,
+  `read_var` and `gain` are interpolated linearly in `iso` between the two
+  nearest entries, and taken from the end entry outside the table.
+- **`generator`**: coefficients of the Android camera noise modeler
+  (CameraITS `dng_noise_model`), which fit `SENSOR_NOISE_PROFILE` as a
+  function of sensitivity. With `d = max(1, iso / max_analog_iso)`:
+
+  ```
+  S = max(0, scale_a * iso + scale_b)
+  O = max(0, offset_a * iso^2 + offset_b * d^2)
+  ```
+
+  `S`, `O` are normalised as in rule 3 below. The modeler lists channels R,
+  Gr, Gb, B: writers reorder them to cell order by the CFA.
+
+`iso_table` and `generator` need the frame's `iso`; without it they give no
+model. Common optional keys:
+
+- `units`: `"codes"` (default) or `"normalized"`: values for signal scaled to
+  0..1 as DNG `NoiseProfile`, `read_var` = O and `gain` = S, converted with
+  rule 3. `generator` is always normalised.
+- `black`: defaults to the frame's black level (`dynamic_black_level`,
   else META `black_level`).
-- `source`: optional; `"measured"` (calibrated from dark and flat frames of this
+- `source`: `"measured"` (calibrated from dark and flat frames of this
   device), `"estimated"` (fitted from recorded frames), or `"platform"` (taken
   from the camera API or a generic default, not from this device's data).
-  Readers treat unknown values as `"platform"`.
+  Readers treat absent and unknown values as `"platform"`.
+
+An entry of `iso_table` may carry its own `black`; `units` and `source` belong
+to the model. Coefficients of `generator` may be negative; every other value
+must be at least 0. Readers ignore a model with an unknown `type`.
 
 A reader finds the model of a frame in this order and uses the first that is
-present and valid:
+present and gives a valid result:
 
-1. per-frame `noise_model`: the model of that frame.
-2. META `sensor.noise_models`: a list of models, each with an `iso` key, in
-   strictly increasing `iso`. For a frame with `iso`, `read_var` and `gain`
-   are interpolated linearly in `iso` between the two nearest entries, and
-   taken from the end entry outside the list. Unusable without a frame `iso`.
+1. per-frame `noise_model`: the model of that frame, any type.
+2. META `sensor.noise_model`: the take's model, usually `iso_table` or
+   `generator`, evaluated at the frame's `iso`.
 3. per-frame `noise_profile`, else META `sensor.noise_profile` (Camera2
    `SENSOR_NOISE_PROFILE`, DNG `NoiseProfile`): per cell `[S, O]` for signal
-   normalised to 0..1, or one pair for all cells, giving `gain = S * R` and
+   normalised to 0..1, or one pair for all cells. In codes `gain = S * R` and
    `read_var = O * R^2` with `R = white - black` of that cell (frame levels,
    else META). Its source is `"platform"`.
 
-Writers should store a per-frame `noise_model` with every codec 6 frame that has
-a step table: the model the encoder built that table from (§3.11). The decoded
-samples of such a frame carry about `step^2 / 12` more variance than the model
-states; denoisers may add it. DNG export writes the model of each frame back as
-`NoiseProfile` with the inverse of rule 3.
+Writers should store a per-frame `single` model with every codec 6 frame that
+has a step table: the model the encoder built that table from (§3.11). The
+decoded samples of such a frame carry about `step^2 / 12` more variance than the
+model states; denoisers may add it. DNG export writes the model of each frame
+back as `NoiseProfile` with the inverse of rule 3, one pair per colour plane R,
+G, B (green: the mean of its two cells).
 
 ### 2.2 Hot pixels
 
