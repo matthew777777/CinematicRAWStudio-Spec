@@ -74,6 +74,36 @@ class RoundTrip(unittest.TestCase):
             with self.assertRaises(ValueError):
                 craw.encode_frame(raw, 10, 0, codec=6, steps=steps)
 
+    def test_noise_model_resolution(self):
+        meta = {"sensor": {"black_level": [64] * 4, "white_level": 1023,
+                           "noise_profile": [[1e-3, 1e-6]] * 4,
+                           "noise_models": [{"iso": 100, "read_var": 1.0, "gain": [0.1] * 4},
+                                            {"iso": 400, "read_var": 4.0, "gain": [0.4] * 4,
+                                             "source": "measured"}]}}
+        own = {"iso": 200, "noise_model": {"read_var": [2, 2, 2, 3], "gain": 0.5, "black": 60}}
+        m = craw.noise_model(meta, own)
+        self.assertEqual(m["read_var"], [2, 2, 2, 3])
+        self.assertEqual(m["black"], [60] * 4)
+        self.assertAlmostEqual(craw.noise_variance(m, 160, 3), 3 + 0.5 * 100)
+        m = craw.noise_model(meta, {"iso": 200})
+        self.assertAlmostEqual(m["read_var"][0], 2.0)
+        self.assertAlmostEqual(m["gain"][0], 0.2)
+        self.assertEqual(craw.noise_model(meta, {"iso": 50})["read_var"][0], 1.0)
+        self.assertEqual(craw.noise_model(meta, {"iso": 800})["source"], "measured")
+        m = craw.noise_model(meta, {"noise_model": {"read_var": -1, "gain": 1}})  # malformed: ignored
+        self.assertEqual(m["source"], "platform")
+        self.assertAlmostEqual(m["gain"][0], 1e-3 * 959)
+        self.assertAlmostEqual(m["read_var"][0], 1e-6 * 959 ** 2)
+        m = craw.noise_model(meta, {"noise_model": "x", "noise_profile": [[2e-3, 0.0]]})  # frame profile first
+        self.assertAlmostEqual(m["gain"][3], 2e-3 * 959)
+        self.assertIsNone(craw.noise_model({"sensor": {}}, {"iso": 100}))
+
+    def test_hot_pixels_union(self):
+        meta = {"sensor": {"hot_pixels": [[3, 1], [0, 0], [99, 0], "x"]}}
+        got = craw.hot_pixels(meta, {"hot_pixels": [[1, 1], [3, 1], [True, 0]]}, 8, 4)
+        self.assertEqual(got, [(0, 0), (1, 1), (3, 1)])
+        self.assertEqual(craw.hot_pixels({}, None, 8, 4), [])
+
     def test_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
             craw.encode_frame(np.full((4, 4), 1024, np.uint16), 10, 0)

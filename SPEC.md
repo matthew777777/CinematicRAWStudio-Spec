@@ -141,6 +141,8 @@ Self-describing: no external camera database. Keys (unknown keys ignored):
     "calibration1": [...], "calibration2": [...],
     "illuminant1": 21, "illuminant2": 17,
     "noise_profile": [[S, O], [S, O], [S, O], [S, O]],
+    "noise_models": [{"iso": 100, "read_var": [..4], "gain": [..4]}, ...],
+    "hot_pixels": [[x, y], ...],
     "timestamp_source": "REALTIME"
   },
   "lens": {
@@ -162,6 +164,79 @@ Rationals are `[numerator, denominator]` pairs as in DNG. Camera2 key names map
 1:1: `LENS_INTRINSIC_CALIBRATION`, `LENS_DISTORTION`,
 `LENS_DISTORTION_MAXIMUM_RESOLUTION`, `LENS_POSE_*`, `SENSOR_*`.
 
+The keys of §2.1 and §2.2 are optional, in META and in per-frame JSON. They
+describe the samples and never change how a payload decodes. A reader ignores a
+value that is malformed (wrong type or length, negative or non-finite numbers)
+as if it were absent, and never rejects a file or frame because of one.
+
+Per-cell arrays have 4 entries in cell order `(0,0), (0,1), (1,0), (1,1)` of
+the stored frame, the plane order of §3.11; for `cfa = 4` that is R, G, B,
+unused (§3.8). A single number stands for the same value in all 4 cells.
+
+### 2.1 Noise model
+
+Noise variance, in squared codes, of a sample with code `x` in cell `i` is
+
+```
+var(x, i) = read_var[i] + gain[i] * max(0, x - black[i])
+```
+
+`read_var` (codes²) is the signal-independent part, `gain` (codes per code above
+black) the shot-noise part. A model is an object:
+
+```json
+{"read_var": [..4], "gain": [..4], "black": [..4], "source": "measured"}
+```
+
+- `black`: optional; defaults to the frame's black level (`dynamic_black_level`,
+  else META `black_level`).
+- `source`: optional; `"measured"` (calibrated from dark and flat frames of this
+  device), `"estimated"` (fitted from recorded frames), or `"platform"` (taken
+  from the camera API or a generic default, not from this device's data).
+  Readers treat unknown values as `"platform"`.
+
+A reader finds the model of a frame in this order and uses the first that is
+present and valid:
+
+1. per-frame `noise_model`: the model of that frame.
+2. META `sensor.noise_models`: a list of models, each with an `iso` key, in
+   strictly increasing `iso`. For a frame with `iso`, `read_var` and `gain`
+   are interpolated linearly in `iso` between the two nearest entries, and
+   taken from the end entry outside the list. Unusable without a frame `iso`.
+3. per-frame `noise_profile`, else META `sensor.noise_profile` (Camera2
+   `SENSOR_NOISE_PROFILE`, DNG `NoiseProfile`): per cell `[S, O]` for signal
+   normalised to 0..1, or one pair for all cells, giving `gain = S * R` and
+   `read_var = O * R^2` with `R = white - black` of that cell (frame levels,
+   else META). Its source is `"platform"`.
+
+Writers should store a per-frame `noise_model` with every codec 6 frame that has
+a step table: the model the encoder built that table from (§3.11). The decoded
+samples of such a frame carry about `step^2 / 12` more variance than the model
+states; denoisers may add it. DNG export writes the model of each frame back as
+`NoiseProfile` with the inverse of rule 3.
+
+### 2.2 Hot pixels
+
+`hot_pixels` lists samples whose values cannot be trusted: hot, stuck or dead
+pixels. Each entry is `[x, y]`, the column and row in the frame as readers
+present it: mosaic samples for `cfa` 0-3, RGB pixels for `cfa = 4` (all three
+samples). Coordinates count from the top-left of the stored frame, after any
+crop or binning, as for LSHD (§4).
+
+- META `sensor.hot_pixels` applies to every frame of the take.
+- Per-frame `hot_pixels` lists further pixels for that frame only, e.g. ones
+  that appear as the sensor warms up. The pixels of a frame are the union of
+  both lists. Readers ignore entries outside the frame and duplicates.
+- Writers should sort entries by row, then column, and list single pixels;
+  a defective row or column is better described by the camera vendor's own key.
+
+Encoders store the samples unchanged: codecs 1-5 stay lossless, and codec 6
+quantises listed pixels like any other. Encoders that estimate noise (§2.1,
+§3.5) should leave the listed pixels out. Decoders return the stored samples;
+correcting them is up to the application, for instance replacing each with the
+median of its same-cell neighbours two samples away. DNG export of a mosaic
+writes the union as an optional `FixBadPixelsList` opcode in `OpcodeList1`.
+
 ---
 
 ## 3. FRAM
@@ -172,7 +247,8 @@ i64  timestamp_ns          SENSOR_TIMESTAMP, clock per META.timestamp_source
 u32  meta_len
 u8[meta_len]  per-frame JSON (exposure_ns, iso, frame_duration_ns,
               focus_distance, aperture, dynamic_black_level, dynamic_white_level,
-              awb_gains, ccm, ois_samples, lshd_ref, ...)
+              awb_gains, ccm, ois_samples, lshd_ref, noise_model (§2.1),
+              hot_pixels (§2.2), ...)
 u8[]          codec payload (§3.1), to end of chunk
 ```
 
@@ -570,13 +646,15 @@ then fall both ways and the average brightness does not shift. Use stored mode
 when the coded tile would not be smaller.
 
 **Building the table (non-normative).** Noise variance at code `x` is modelled
-as `read_var + gain * max(0, x - black)`. The reference tools use
+as `read_var + gain * max(0, x - black)`, the model of §2.1, which writers
+store in the frame's `noise_model`. The reference tools use
 `step = floor(quality * sigma + 0.5)`, at least 1, and add an entry when the
 step has grown by at least 1/16. Quality 1 keeps the error of each sample near
 or below one sigma, about 0.3 sigma RMS at most. The model must come from measurement: platform
 noise profiles were found to overstate sigma 3-5 times at low ISO on one phone.
 An overstated model costs real detail, so when a learned model and a per-frame
 estimate disagree use the lower, and when neither is reliable write no table.
+A model with `source: "platform"` alone is not reliable in this sense.
 
 ---
 

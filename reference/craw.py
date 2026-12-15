@@ -971,6 +971,97 @@ def decode_frame(payload: bytes) -> tuple[np.ndarray, dict]:
     return raw, {"bit_depth": bit_depth, "cfa": cfa, "tile": tile, "rice_init": rice_init}
 
 
+# ------------------------------------- optional metadata (SPEC 2.1, 2.2)
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _cells(v, nonneg=True):
+    """SPEC 2: a number or 4 numbers -> list of 4 floats, else None."""
+    if _num(v):
+        v = [v] * 4
+    if not (isinstance(v, list) and len(v) == 4 and all(_num(x) for x in v)):
+        return None
+    if nonneg and min(v) < 0:
+        return None
+    return [float(x) for x in v]
+
+
+def _model(m, black, source=None):
+    if not isinstance(m, dict):
+        return None
+    rv, g = _cells(m.get("read_var")), _cells(m.get("gain"))
+    b = _cells(m["black"]) if "black" in m else black
+    if rv is None or g is None or b is None:
+        return None
+    src = source or m.get("source")
+    if src not in ("measured", "estimated", "platform"):
+        src = "platform"
+    return {"read_var": rv, "gain": g, "black": b, "source": src}
+
+
+def noise_model(meta, frame_meta=None):
+    """SPEC 2.1: the frame's noise model in code units, or None.
+
+    Returns {"read_var": [4], "gain": [4], "black": [4], "source": str}."""
+    frame_meta = frame_meta or {}
+    sensor = meta.get("sensor") if isinstance(meta.get("sensor"), dict) else {}
+    black = _cells(frame_meta.get("dynamic_black_level", sensor.get("black_level", 0)))
+    m = _model(frame_meta.get("noise_model"), black)
+    if m:
+        return m
+    table, iso = sensor.get("noise_models"), frame_meta.get("iso")
+    if isinstance(table, list) and table and _num(iso):
+        models = [(e.get("iso"), _model(e, black)) for e in table if isinstance(e, dict)]
+        isos = [i for i, _ in models]
+        if len(models) == len(table) and all(_num(i) and mm for i, mm in models) and \
+                all(a < b for a, b in zip(isos, isos[1:])):
+            j = sum(i <= iso for i in isos)
+            if j == 0 or j == len(models):
+                return models[max(j - 1, 0)][1]
+            (i0, m0), (i1, m1) = models[j - 1], models[j]
+            t = (iso - i0) / (i1 - i0)
+            lerp = lambda k: [a + t * (b - a) for a, b in zip(m0[k], m1[k])]  # noqa: E731
+            return {"read_var": lerp("read_var"), "gain": lerp("gain"),
+                    "black": m0["black"], "source": m0["source"]}
+    white = frame_meta.get("dynamic_white_level", sensor.get("white_level"))
+    for prof in (frame_meta.get("noise_profile"), sensor.get("noise_profile")):
+        if not isinstance(prof, list):
+            continue
+        if len(prof) == 1:
+            prof = prof * 4
+        pairs = [p for p in prof if isinstance(p, list) and len(p) == 2 and all(_num(x) for x in p)]
+        if len(prof) != 4 or len(pairs) != 4 or min(min(p) for p in pairs) < 0:
+            continue
+        if not black or not _num(white) or min(white - b for b in black) <= 0:
+            return None
+        rng = [white - b for b in black]
+        return {"read_var": [o * r * r for (_, o), r in zip(pairs, rng)],
+                "gain": [s * r for (s, _), r in zip(pairs, rng)],
+                "black": black, "source": "platform"}
+    return None
+
+
+def noise_variance(model, x, cell):
+    """SPEC 2.1: variance in codes^2 at code x of cell 0..3."""
+    return model["read_var"][cell] + model["gain"][cell] * max(0.0, x - model["black"][cell])
+
+
+def hot_pixels(meta, frame_meta, width, height):
+    """SPEC 2.2: sorted unique (x, y) of the frame's untrusted pixels."""
+    sensor = meta.get("sensor") if isinstance(meta.get("sensor"), dict) else {}
+    out = set()
+    for lst in (sensor.get("hot_pixels"), (frame_meta or {}).get("hot_pixels")):
+        if not isinstance(lst, list):
+            continue
+        for e in lst:
+            if isinstance(e, list) and len(e) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in e) \
+                    and 0 <= e[0] < width and 0 <= e[1] < height:
+                out.add((e[0], e[1]))
+    return sorted(out, key=lambda p: (p[1], p[0]))
+
+
 # ---------------------------------------------------------------- container
 
 def chunk(fourcc: bytes, payload: bytes) -> bytes:
