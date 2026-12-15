@@ -12,6 +12,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
+    # Native tools write progress and diagnostics to stderr. Redirecting that
+    # stream (as the cmake log below does) turns each line into an error
+    # record, which the caller's $ErrorActionPreference='Stop' escalates into
+    # a terminating error before $LASTEXITCODE can be checked. Treat stderr as
+    # data here and decide success by the exit code only.
+    $ErrorActionPreference = 'Continue'
     if ($Program -eq 'cmake' -and $script:BuildLog) {
         & $Program @Arguments *>> $script:BuildLog
     } else {
@@ -88,17 +94,26 @@ try {
                 # parentless root, so --ff-only merge fails with "refusing to
                 # merge unrelated histories" once upstream moves. Unshallow
                 # those first (these repos are a few MB of history).
-                if ((& git -C $repo rev-parse --is-shallow-repository 2>$null) -eq 'true') {
+                if ((& git -C $repo rev-parse --is-shallow-repository) -eq 'true') {
                     Invoke-Checked git @('-C',$repo,'fetch','--unshallow','origin',$Ref)
                 } else {
                     Invoke-Checked git @('-C',$repo,'fetch','origin',$Ref)
                 }
-                & git -C $repo merge --ff-only FETCH_HEAD 2>$null
-                if ($LASTEXITCODE -ne 0) {
-                    # No fast-forward path: upstream history was rewritten, so
-                    # FETCH_HEAD shares no ancestry with the local clone. The
-                    # tree was verified clean above and this clone is managed
-                    # by this installer, so reset it to the fetched tip.
+                # Test ancestry instead of attempting the merge: a failing
+                # `git merge` writes "refusing to merge unrelated histories"
+                # to stderr, and redirecting that stream under
+                # $ErrorActionPreference='Stop' throws before the fallback can
+                # run (the actual failure users saw). merge-base is silent and
+                # returns 0 exactly when --ff-only would succeed.
+                & git -C $repo merge-base --is-ancestor HEAD FETCH_HEAD
+                if ($LASTEXITCODE -eq 0) {
+                    Invoke-Checked git @('-C',$repo,'merge','--ff-only','FETCH_HEAD')
+                } else {
+                    # Upstream history was rewritten (or the clone has local
+                    # commits), so FETCH_HEAD shares no ancestry with HEAD.
+                    # The tree was verified clean above and this clone is
+                    # managed by this installer, so move it to the fetched tip.
+                    Write-Host "Updating $part to the fetched tip (upstream history changed)."
                     Invoke-Checked git @('-C',$repo,'reset','--hard','FETCH_HEAD')
                 }
             } else {
