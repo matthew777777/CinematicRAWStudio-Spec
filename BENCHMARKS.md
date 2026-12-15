@@ -58,6 +58,9 @@ results from two correlated takes cannot establish universal superiority.
 Codec 5: [2026-12-10 results](results/dense-20261210/README.md): smaller than JPEG XL
 effort 3 on 16 of 16 frames from one phone, all near ISO 50.
 
+Decoding speed: [2026-12-15 results](results/decode-20261215/README.md): codecs 3
+and 5 on one phone, before and after the 2026-12-15 decoder change.
+
 Codec 6: [2026-12-10 results](results/codec6-20261210/README.md). Never list its
 sizes beside lossless ones without saying that it is lossy.
 

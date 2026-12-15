@@ -1,0 +1,80 @@
+== base threads 1
+f00_c3.bin   4080x2040 b10   22.77 ms
+f00_c5.bin   4080x2040 b10   43.92 ms
+f01_c3.bin   4080x2040 b10   22.70 ms
+f01_c5.bin   4080x2040 b10   43.78 ms
+f02_c3.bin   4080x3060 b10   34.20 ms
+f02_c5.bin   4080x3060 b10   65.92 ms
+f03_c3.bin   4080x3060 b10   33.64 ms
+f03_c5.bin   4080x3060 b10   65.98 ms
+f04_c3.bin   8192x6144 b16  125.75 ms
+f04_c5.bin   8192x6144 b16  325.44 ms
+f05_c3.bin   8192x6144 b16  124.79 ms
+f05_c5.bin   8192x6144 b16  324.35 ms
+f06_c3.bin   4096x3072 b16   31.31 ms
+f06_c5.bin   4096x3072 b16   82.05 ms
+f07_c3.bin   4096x3072 b16   31.25 ms
+f07_c5.bin   4096x3072 b16   82.17 ms
+codec 3 mean 53.30 ms (threads 1, 8 frames)
+codec 5 mean 129.20 ms (threads 1, 8 frames)
+ALL OK
+== v8 threads 1
+f00_c3.bin   4080x2040 b10   15.86 ms
+f00_c5.bin   4080x2040 b10   41.88 ms
+f01_c3.bin   4080x2040 b10   15.80 ms
+f01_c5.bin   4080x2040 b10   42.14 ms
+f02_c3.bin   4080x3060 b10   23.58 ms
+f02_c5.bin   4080x3060 b10   62.81 ms
+f03_c3.bin   4080x3060 b10   22.29 ms
+f03_c5.bin   4080x3060 b10   63.12 ms
+f04_c3.bin   8192x6144 b16   95.10 ms
+f04_c5.bin   8192x6144 b16  264.89 ms
+f05_c3.bin   8192x6144 b16   94.69 ms
+f05_c5.bin   8192x6144 b16  264.88 ms
+f06_c3.bin   4096x3072 b16   23.49 ms
+f06_c5.bin   4096x3072 b16   66.86 ms
+f07_c3.bin   4096x3072 b16   23.50 ms
+f07_c5.bin   4096x3072 b16   66.74 ms
+codec 3 mean 39.29 ms (threads 1, 8 frames)
+codec 5 mean 109.17 ms (threads 1, 8 frames)
+ALL OK
+== base threads 4
+f00_c3.bin   4080x2040 b10   10.02 ms
+f00_c5.bin   4080x2040 b10   17.15 ms
+f01_c3.bin   4080x2040 b10   10.30 ms
+f01_c5.bin   4080x2040 b10   14.36 ms
+f02_c3.bin   4080x3060 b10    9.48 ms
+f02_c5.bin   4080x3060 b10   20.29 ms
+f03_c3.bin   4080x3060 b10   14.15 ms
+f03_c5.bin   4080x3060 b10   22.27 ms
+f04_c3.bin   8192x6144 b16   38.07 ms
+f04_c5.bin   8192x6144 b16   94.56 ms
+f05_c3.bin   8192x6144 b16   39.94 ms
+f05_c5.bin   8192x6144 b16   87.43 ms
+f06_c3.bin   4096x3072 b16   14.84 ms
+f06_c5.bin   4096x3072 b16   29.87 ms
+f07_c3.bin   4096x3072 b16   13.17 ms
+f07_c5.bin   4096x3072 b16   23.72 ms
+codec 3 mean 18.75 ms (threads 4, 8 frames)
+codec 5 mean 38.71 ms (threads 4, 8 frames)
+ALL OK
+== v8 threads 4
+f00_c3.bin   4080x2040 b10    3.84 ms
+f00_c5.bin   4080x2040 b10   11.03 ms
+f01_c3.bin   4080x2040 b10    4.09 ms
+f01_c5.bin   4080x2040 b10   11.03 ms
+f02_c3.bin   4080x3060 b10    5.59 ms
+f02_c5.bin   4080x3060 b10   16.64 ms
+f03_c3.bin   4080x3060 b10    5.63 ms
+f03_c5.bin   4080x3060 b10   16.54 ms
+f04_c3.bin   8192x6144 b16   22.70 ms
+f04_c5.bin   8192x6144 b16   70.92 ms
+f05_c3.bin   8192x6144 b16   22.73 ms
+f05_c5.bin   8192x6144 b16   71.66 ms
+f06_c3.bin   4096x3072 b16    6.24 ms
+f06_c5.bin   4096x3072 b16   17.55 ms
+f07_c3.bin   4096x3072 b16    5.76 ms
+f07_c5.bin   4096x3072 b16   17.56 ms
+codec 3 mean 9.57 ms (threads 4, 8 frames)
+codec 5 mean 29.12 ms (threads 4, 8 frames)
+ALL OK
