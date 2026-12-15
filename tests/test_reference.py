@@ -101,6 +101,19 @@ class RoundTrip(unittest.TestCase):
         self.assertAlmostEqual(m["gain"][3], 2e-3 * 959)
         self.assertIsNone(craw.noise_model({"sensor": {}}, {"iso": 100}))
 
+    def test_noise_model_iso2_interpolation(self):
+        for interp, rv in (("gain_iso_read_iso2", 2.25e-6), ("cubic", 2.5e-6), (None, 2.5e-6)):
+            table = {"type": "iso_table", "units": "normalized",
+                     "entries": [{"iso": 100, "read_var": 1e-6, "gain": 1e-4},
+                                 {"iso": 200, "read_var": 4e-6, "gain": 2e-4}]}
+            if interp:
+                table["interpolation"] = interp
+            meta = {"sensor": {"black_level": 0, "white_level": 1, "noise_model": table}}
+            for iso, want_rv, want_g in ((150, rv, 1.5e-4), (50, 1e-6, 1e-4), (200, 4e-6, 2e-4), (400, 4e-6, 2e-4)):
+                m = craw.noise_model(meta, {"iso": iso})
+                self.assertAlmostEqual(m["read_var"][0], want_rv, places=15, msg=(interp, iso))
+                self.assertAlmostEqual(m["gain"][2], want_g, places=15, msg=(interp, iso))
+
     def test_noise_model_generator_and_units(self):
         gen = {"type": "generator", "scale_a": [2e-6] * 4, "scale_b": -1e-5, "offset_a": [1e-12] * 4,
                "offset_b": 2e-7, "max_analog_iso": 800}

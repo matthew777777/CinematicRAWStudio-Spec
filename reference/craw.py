@@ -1033,7 +1033,8 @@ def _evaluate(m, iso, black, white):
         else:
             (i0, rv0, g0, b), (i1, rv1, g1, _) = rows[j - 1], rows[j]
             t = (iso - i0) / (i1 - i0)
-            rv = [x + t * (y - x) for x, y in zip(rv0, rv1)]
+            u = t * (iso + i0) / (i1 + i0) if m.get("interpolation") == "gain_iso_read_iso2" else t
+            rv = [x + u * (y - x) for x, y in zip(rv0, rv1)]
             g = [x + t * (y - x) for x, y in zip(g0, g1)]
     elif kind == "generator":
         c = [_cells(m.get(k), nonneg=False) for k in ("scale_a", "scale_b", "offset_a", "offset_b")]

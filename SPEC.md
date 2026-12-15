@@ -198,7 +198,22 @@ frame's `iso`. A noise model is an object of one of three types:
 - **`iso_table`**: models measured at several ISOs (as PhotonCamera's
   per-device tables), `iso` strictly increasing. For a frame's `iso`,
   `read_var` and `gain` are interpolated linearly in `iso` between the two
-  nearest entries, and taken from the end entry outside the table.
+  nearest entries, and taken from the end entry outside the table. The
+  optional key `interpolation: "gain_iso_read_iso2"` interpolates `read_var`
+  linearly in `iso^2` instead, as `generator` predicts below the analog limit.
+  Between entries `L < H` at `iso = I`:
+
+  ```
+  t = (I - L) / (H - L)            gain
+  u = t * (I + L) / (H + L)        read_var  (= (I^2 - L^2) / (H^2 - L^2))
+  ```
+
+  Readers treat an absent or unknown `interpolation` as linear. Between
+  entries that carry their own `black`, the lower entry's `black` applies.
+  Example: entries at ISO 100 and 200 with normalised `(S, O)` of
+  `(1e-4, 1e-6)` and `(2e-4, 4e-6)` give `(1.5e-4, 2.25e-6)` at ISO 150
+  (linear: `(1.5e-4, 2.5e-6)`). Writers that know a gain switch should put an
+  entry on each side of it.
 - **`generator`**: coefficients of the Android camera noise modeler
   (CameraITS `dng_noise_model`), which fit `SENSOR_NOISE_PROFILE` as a
   function of sensitivity. With `d = max(1, iso / max_analog_iso)`:
@@ -224,8 +239,8 @@ model. Common optional keys:
   from the camera API or a generic default, not from this device's data).
   Readers treat absent and unknown values as `"platform"`.
 
-An entry of `iso_table` may carry its own `black`; `units` and `source` belong
-to the model. Coefficients of `generator` may be negative; every other value
+An entry of `iso_table` may carry its own `black`; `units`, `source` and
+`interpolation` belong to the model. Coefficients of `generator` may be negative; every other value
 must be at least 0. Readers ignore a model with an unknown `type`.
 
 A reader finds the model of a frame in this order and uses the first that is
