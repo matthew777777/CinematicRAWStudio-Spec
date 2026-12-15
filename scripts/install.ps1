@@ -11,7 +11,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-function Invoke-Checked([string]$Program, [string[]]$Arguments) {
+# PowerShell 7 can make every non-zero native exit a terminating error (a
+# profile may enable this). The checks below read $LASTEXITCODE themselves and
+# expect non-zero codes (merge-base, WinGet no-ops), so turn it off here.
+$PSNativeCommandUseErrorActionPreference = $false
+function Invoke-Checked([string]$Program, [string[]]$Arguments, [int[]]$Success = @(0)) {
     # Native tools write progress and diagnostics to stderr. Redirecting that
     # stream (as the cmake log below does) turns each line into an error
     # record, which the caller's $ErrorActionPreference='Stop' escalates into
@@ -23,7 +27,7 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     } else {
         & $Program @Arguments
     }
-    if ($LASTEXITCODE -ne 0) {
+    if ($LASTEXITCODE -notin $Success) {
         $detail = if ($script:BuildLog) { " Build details: $script:BuildLog." } else { "" }
         throw "$Program failed (exit $LASTEXITCODE).$detail Fix the reported problem, then rerun this command."
     }
@@ -64,7 +68,7 @@ try {
             $existingVs = if (Test-Path $vswhere) { & $vswhere -latest -version '[17.0,18.0)' -products '*' -property installationPath }
             if ($existingVs) {
                 $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
-                Invoke-Checked $setup @('modify','--installPath',"$existingVs",'--passive','--norestart','--add','Microsoft.VisualStudio.Workload.VCTools','--includeRecommended')
+                Invoke-Checked $setup @('modify','--installPath',"$existingVs",'--passive','--norestart','--add','Microsoft.VisualStudio.Workload.VCTools','--includeRecommended') @(0, 3010)  # 3010: done, reboot pending
             } else {
                 Install-Package 'Microsoft.VisualStudio.2022.BuildTools' @('--override', '--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended')
             }
@@ -153,7 +157,16 @@ try {
         Copy-Item -Force $dll $Prefix
     }
     Copy-Item -Force "$spec\scripts\desktop\craw.py" $Prefix
+    # cmd.exe reads a batch file in the console code page, not the encoding it
+    # is written in, so a non-ASCII user name in the path breaks it. Refer to
+    # the profile folders through their variables instead of spelling them out.
     $pythonBatch = $python.Replace('%','%%')
+    foreach ($var in @('LOCALAPPDATA','USERPROFILE')) {
+        $root = [Environment]::GetEnvironmentVariable($var)
+        if ($root -and $python.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            $pythonBatch = "%$var%" + $python.Substring($root.TrimEnd('\').Length).Replace('%','%%'); break
+        }
+    }
     foreach ($name in @('craw','craw-mount','craw-unmount','craw-pull')) {
         $action = switch ($name) { 'craw-mount' { 'mount ' }; 'craw-unmount' { 'unmount ' }; 'craw-pull' { 'pull ' }; default { '' } }
         $body = "@echo off`r`n`"$pythonBatch`" `"%~dp0craw.py`" $action%*`r`nexit /b %errorlevel%`r`n"

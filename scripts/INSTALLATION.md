@@ -11,6 +11,15 @@ Windows 10/11 x64. Both fetch all four repos and build Release executables.
 No tests are run by the installers. No installer execution or platform tests
 were performed for this change, at the user's request.
 
+2026-12-15, `install.ps1`, simulated only (not on Windows): PowerShell 7.7.1 on
+macOS with real git against local upstreams, and stand-ins for WinGet, CMake,
+the Visual Studio installer, WinFsp, the registry and the shortcut. Passed:
+fresh install, update, rewritten upstream, old shallow clones, local edits
+refused, build and WinGet failures reported, Visual Studio exit 3010 accepted,
+`-NoDeps`/`-NoMount`, a non-ASCII user name, and
+`$PSNativeCommandUseErrorActionPreference = $true`. Not covered: Windows
+PowerShell 5.1, MSVC builds, real WinGet/WinFsp installs and UAC prompts.
+
 ## Publication
 
 The curl/PowerShell download commands point to **main on GitHub**. Publish
