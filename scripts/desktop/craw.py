@@ -140,12 +140,30 @@ def mount_take(take, open_folder=True):
         if child.poll() is None:
             child.terminate()
         raise
-    if child.poll() is None:
+    code = child.poll()
+    if code is None:
+        reason = 'craw_mount did not finish mounting within 30 s and was stopped'
         child.terminate()
         try:
             child.wait(timeout=5)
         except subprocess.TimeoutExpired:
-            pass
+            # A process left running keeps the take and mount folder in use
+            # until a reboot.
+            if WINDOWS:
+                subprocess.run(['taskkill', '/PID', str(child.pid), '/T', '/F'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                child.kill()
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                reason += f'; process {child.pid} could not be stopped'
+    else:
+        reason = f'craw_mount exited with code {code}'
+        if WINDOWS and code < 0:
+            reason += f' (0x{code & 0xFFFFFFFF:08X})'
+    with log_path.open('a', encoding='utf-8') as log:
+        log.write(f'\nCRAW: {reason}\n')
     if not WINDOWS and destination.exists() and not os.path.ismount(destination):
         try:
             destination.rmdir()
