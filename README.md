@@ -1,8 +1,14 @@
 # Cinematic RAW Studio
 
-Cinematic RAW Studio is an open format and a set of tools for recording and working with camera RAW video in a single `.craw` file.
+**An open RAW video format, with the tools to shoot, check, grade and deliver it.**
 
-A take can contain sensor frames, capture metadata, audio, motion samples, lens calibration, lens-shading maps and preview images. The desktop tools can inspect a take, verify it, export CinemaDNG and WAV, mount it for an editor, or render graded video. The Android app can open, grade and edit takes on a phone.
+Cinematic RAW Studio puts everything a shot needs into a single `.craw` file: sensor frames, capture metadata, audio, motion samples, lens calibration, lens-shading maps and preview images. No folders of thousands of DNGs, no lost sound files. The format is open, documented and backed by a reference implementation with shared test vectors, so your footage never depends on one vendor's app.
+
+Around the format there is a complete toolchain:
+
+- **Desktop tools** inspect and verify a take, export CinemaDNG + WAV, mount it as a virtual folder for your editor, or render graded video. They run on macOS, Linux and Windows and are set up with a single installer.
+- **A terminal editor** browses, develops and renders takes right in your shell.
+- **An Android app** grades with the full RapidRAW engine on the phone's GPU, edits with sound and delivers MP4, 10-bit HDR (HLG), stills or CinemaDNG.
 
 **New to the project?** Start with [Getting started](GETTING_STARTED.md). It covers installation and the first workflows on macOS, Linux and Windows.
 
