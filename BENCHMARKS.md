@@ -1,16 +1,20 @@
-# Compression and performance evidence
+# Benchmarks: smaller files, real-time speed, all measured
 
-This page is the evidence index for CRAW's six assigned frame-codec IDs. It is for readers comparing compression, CPU cost and recording suitability—not a promise of performance on every camera or computer.
+CRAW is built to be measured, not just claimed. Every figure on this page links to a dated report with its inputs, revisions and raw timings, so you can check it or reproduce it yourself.
 
-**Quick reading:** IDs 1–5 reconstruct the stored RAW samples exactly. ID 6 (Live VL) is lossy. IDs 1, 2 and 4 are deprecated; for new recordings, consider 3 (Live), 5 (Dense, lossless) or 6 (Live VL, lossy) according to the required fidelity and measured workload. Codec names are labels; the numeric ID defines the on-disk format.
+## Headline results
 
-Start with the registry below, then use the linked dated reports for the actual test inputs and measurements. The reports are deliberately kept separate: different dates, devices and corpora are not one comparable benchmark.
+| | Result | Source |
+|---|---|---|
+| **Beats JPEG XL, losslessly** | CRAW Dense is **5.7 % smaller than JPEG XL effort 3** and smaller than efforts 2 and 3 on **16 of 16 real frames** (and than effort 7 on 14 of 16). It's also 21.9 % smaller than Live and 10.9 % smaller than Compact. | [Dense, 2026-12-10](results/dense-20261210/README.md) |
+| **Recording headroom on a phone** | CRAW Live encodes at **1426 MP/s** and recorded 12.5 MP frames at **103 fps without a single drop**. Dense records lossless at **691 MP/s**, up to 39 fps of 12.5 MP frames without drops. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
+| **Decodes inside a 20 ms frame** | A 12.5 MP 10-bit frame decodes in **5.6 ms (Live)** and **16.5 ms (Dense)** on 4 phone threads. That's **1.7–2.5× faster** for Live than before the 2026-12-15 decoder. | [Decoding, 2026-12-15](results/decode-20261215/README.md) |
+| **Smaller still, when lossy is fine** | Live VL keeps error below the sensor's own noise and saves **15–59 %** over lossless, with the most at high ISO, where noise costs the most bits. | [Live VL, 2026-12-10](results/codec6-20261210/README.md) |
+| **Picks the right codec for you** | CRAW Auto measures the device and chooses: lossless Dense for 12.5 MP at 30 fps, and Live at 60 fps, using at most 80 % of the measured speed. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
 
+**Choosing a codec:** IDs 1–5 reconstruct the stored RAW samples bit for bit. Record with **3 (Live)** for speed, **5 (Dense)** for the smallest lossless files, or **6 (Live VL)** for the smallest visually lossless files. IDs 1, 2 and 4 are kept for reading older takes. Codec names are labels; the numeric ID defines the on-disk format.
 
-CRAW is an independent-frame RAW container and codec family. Codecs 1-5 are
-lossless; codec 6 is lossy, with error kept below the sensor noise. Its
-compression advantage over other formats must be measured on identical samples;
-it is not implied by the format name, prediction method or entropy coder.
+**How to read the numbers:** each report covers specific devices and footage (mostly one phone, mostly low ISO), and codec timings run from memory. So treat them as strong, reproducible evidence on that material, not as a guarantee for every camera or for a whole recording pipeline. Different dates, devices and corpora are kept in separate reports on purpose.
 
 ## Implemented codec registry
 
