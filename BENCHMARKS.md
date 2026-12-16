@@ -4,14 +4,15 @@ CRAW is built to be measured, not just claimed. Every figure on this page links 
 
 ## Headline results
 
-| | Result | Source |
+Latest measurements only, all on one phone (Xiaomi 25080RABDG, MT6878) with real footage. 12.5 MP = a 4080×3060 10-bit frame.
+
+| | Latest result | Report |
 |---|---|---|
-| **Beats JPEG XL, losslessly** | CRAW Dense is **5.7 % smaller than JPEG XL effort 3** and smaller than efforts 2 and 3 on **16 of 16 real frames** (and than effort 7 on 14 of 16). It's also 21.9 % smaller than Live and 10.9 % smaller than Compact. | [Dense, 2026-12-10](results/dense-20261210/README.md) |
-| **Recording headroom on a phone** | CRAW Live encodes at **1426 MP/s** and recorded 12.5 MP frames at **103 fps without a single drop**. Dense records lossless at **691 MP/s**, up to 39 fps of 12.5 MP frames without drops. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
-| **Decodes inside a 20 ms frame** | A 12.5 MP 10-bit frame decodes in **5.6 ms (Live)** and **16.5 ms (Dense)** on 4 phone threads. That's **1.7–2.5× faster** for Live than before the 2026-12-15 decoder. | [Decoding, 2026-12-15](results/decode-20261215/README.md) |
-| **Real-time encoding** | On 4 phone threads a 12.5 MP 10-bit frame encodes as Live in **6.9 ms (1805 MP/s, +43 %)**, and as lossless Dense in **12.7 ms (+19 %)**, faster than Dense decodes. 16-bit Live is **2.5× faster** at any thread count. Every file is byte-identical to before. | [Encoding, 2026-12-16](results/encode-20261216/README.md) |
-| **Smaller still, when lossy is fine** | Live VL keeps error below the sensor's own noise and saves **15–59 %** over lossless, with the most at high ISO, where noise costs the most bits. | [Live VL, 2026-12-10](results/codec6-20261210/README.md) |
-| **Picks the right codec for you** | CRAW Auto measures the device and chooses: lossless Dense for 12.5 MP at 30 fps, and Live at 60 fps, using at most 80 % of the measured speed. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
+| **Smaller than JPEG XL, losslessly** | CRAW Dense is **5.7 % smaller than JPEG XL effort 3**, and smaller than efforts 2 and 3 on **all 16 real frames** tested (than effort 7 on 14 of 16). | [Dense, 2026-12-10](results/dense-20261210/README.md) |
+| **Encodes a 12.5 MP frame in 7 ms** | On 4 threads: Live **6.9 ms (1805 MP/s)**, lossless Dense **12.7 ms (984 MP/s)**. 16-bit Live is **2.5× faster** than before the 2026-12-16 encoder, and every file is byte-identical to before. | [Encoding, 2026-12-16](results/encode-20261216/README.md) |
+| **Decodes a 12.5 MP frame in 5.6 ms** | On 4 threads: Live **5.6 ms**, Dense **16.5 ms**. Both fit a 20 ms frame budget; Live decodes up to **2.5× faster** than before the 2026-12-15 decoder. | [Decoding, 2026-12-15](results/decode-20261215/README.md) |
+| **Recording without drops** | Three encode workers recording 12.5 MP frames dropped nothing at **93 fps with Live** and **65 fps with lossless Dense** (best of two runs; 80 and 43 fps in the other). | [Encoding, 2026-12-16](results/encode-20261216/README.md) |
+| **Smaller still, when lossy is fine** | Live VL keeps error below the sensor's own noise and is **15–59 % smaller** than lossless, with the biggest savings at high ISO. | [Live VL, 2026-12-10](results/codec6-20261210/README.md) |
 
 **Choosing a codec:** IDs 1–5 reconstruct the stored RAW samples bit for bit. Record with **3 (Live)** for speed, **5 (Dense)** for the smallest lossless files, or **6 (Live VL)** for the smallest visually lossless files. IDs 1, 2 and 4 are kept for reading older takes. Codec names are labels; the numeric ID defines the on-disk format.
 

@@ -58,8 +58,10 @@ A recorder that encodes with several single-threaded workers (the arrangement
 of `pace.cpp` in the [2026-12-10 report](../auto-20261210/README.md)) gets no
 10-bit gain: one-thread speed did not change. `pace2.cpp` (`pace.cpp` reading a
 real 4080x3060 frame) confirms it. Both builds encode about 24 ms (Live) and 44 ms
-(Dense) per frame there and sustain about 120 fps of Live without drops in a
-good run (`phone-pace-ab.txt`). The gains apply to multi-threaded encoding (one
+(Dense) per frame there. With the new encoder that recording dropped no
+frame up to 93 fps of Live and 65 fps of Dense in the better of two runs, and
+up to 80 and 43 fps in the other (`phone-pace-ab.txt`; the old encoder reached
+up to 120 fps of Live in one of its runs, so the spread between runs is large). The gains apply to multi-threaded encoding (one
 frame at a time, conversion, export) and to every 16-bit Live recording.
 
 CRAW Auto's own measurement rose with the new build (Live about 1670, Dense
