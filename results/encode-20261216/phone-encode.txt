@@ -1,0 +1,80 @@
+== base threads 1
+f00_c3.bin   4080x2040 b10   17.00 ms    490 MP/s
+f00_c5.bin   4080x2040 b10   26.86 ms    310 MP/s
+f01_c3.bin   4080x2040 b10   17.15 ms    485 MP/s
+f01_c5.bin   4080x2040 b10   26.63 ms    313 MP/s
+f02_c3.bin   4080x3060 b10   26.41 ms    473 MP/s
+f02_c5.bin   4080x3060 b10   40.85 ms    306 MP/s
+f03_c3.bin   4080x3060 b10   24.08 ms    519 MP/s
+f03_c5.bin   4080x3060 b10   42.01 ms    297 MP/s
+f04_c3.bin   8192x6144 b16  316.89 ms    159 MP/s
+f04_c5.bin   8192x6144 b16  191.16 ms    263 MP/s
+f05_c3.bin   8192x6144 b16  308.76 ms    163 MP/s
+f05_c5.bin   8192x6144 b16  183.59 ms    274 MP/s
+f06_c3.bin   4096x3072 b16   81.55 ms    154 MP/s
+f06_c5.bin   4096x3072 b16   48.87 ms    257 MP/s
+f07_c3.bin   4096x3072 b16   78.84 ms    160 MP/s
+f07_c5.bin   4096x3072 b16   46.61 ms    270 MP/s
+codec 3 mean 108.83 ms, 192 MP/s (threads 1, 8 frames)
+codec 5 mean 75.82 ms, 276 MP/s (threads 1, 8 frames)
+ALL OK
+== base threads 4
+f00_c3.bin   4080x2040 b10    5.45 ms   1527 MP/s
+f00_c5.bin   4080x2040 b10   11.46 ms    726 MP/s
+f01_c3.bin   4080x2040 b10    5.45 ms   1527 MP/s
+f01_c5.bin   4080x2040 b10    8.99 ms    925 MP/s
+f02_c3.bin   4080x3060 b10   11.72 ms   1066 MP/s
+f02_c5.bin   4080x3060 b10   17.04 ms    733 MP/s
+f03_c3.bin   4080x3060 b10    7.92 ms   1576 MP/s
+f03_c5.bin   4080x3060 b10   14.48 ms    862 MP/s
+f04_c3.bin   8192x6144 b16   92.32 ms    545 MP/s
+f04_c5.bin   8192x6144 b16   69.35 ms    726 MP/s
+f05_c3.bin   8192x6144 b16  106.12 ms    474 MP/s
+f05_c5.bin   8192x6144 b16   57.64 ms    873 MP/s
+f06_c3.bin   4096x3072 b16   22.21 ms    567 MP/s
+f06_c5.bin   4096x3072 b16   16.51 ms    762 MP/s
+f07_c3.bin   4096x3072 b16   28.76 ms    438 MP/s
+f07_c5.bin   4096x3072 b16   22.18 ms    567 MP/s
+codec 3 mean 34.99 ms, 598 MP/s (threads 4, 8 frames)
+codec 5 mean 27.21 ms, 769 MP/s (threads 4, 8 frames)
+ALL OK
+== v1 threads 1
+f00_c3.bin   4080x2040 b10   16.72 ms    498 MP/s
+f00_c5.bin   4080x2040 b10   29.51 ms    282 MP/s
+f01_c3.bin   4080x2040 b10   17.01 ms    489 MP/s
+f01_c5.bin   4080x2040 b10   31.95 ms    260 MP/s
+f02_c3.bin   4080x3060 b10   27.79 ms    449 MP/s
+f02_c5.bin   4080x3060 b10   46.15 ms    271 MP/s
+f03_c3.bin   4080x3060 b10   26.51 ms    471 MP/s
+f03_c5.bin   4080x3060 b10   46.20 ms    270 MP/s
+f04_c3.bin   8192x6144 b16  133.60 ms    377 MP/s
+f04_c5.bin   8192x6144 b16  195.09 ms    258 MP/s
+f05_c3.bin   8192x6144 b16  122.20 ms    412 MP/s
+f05_c5.bin   8192x6144 b16  184.06 ms    273 MP/s
+f06_c3.bin   4096x3072 b16   29.75 ms    423 MP/s
+f06_c5.bin   4096x3072 b16   46.59 ms    270 MP/s
+f07_c3.bin   4096x3072 b16   31.65 ms    398 MP/s
+f07_c5.bin   4096x3072 b16   46.67 ms    270 MP/s
+codec 3 mean 50.65 ms, 413 MP/s (threads 1, 8 frames)
+codec 5 mean 78.28 ms, 267 MP/s (threads 1, 8 frames)
+ALL OK
+== v1 threads 4
+f00_c3.bin   4080x2040 b10    4.64 ms   1792 MP/s
+f00_c5.bin   4080x2040 b10   10.01 ms    832 MP/s
+f01_c3.bin   4080x2040 b10    6.01 ms   1385 MP/s
+f01_c5.bin   4080x2040 b10    9.62 ms    865 MP/s
+f02_c3.bin   4080x3060 b10    9.09 ms   1374 MP/s
+f02_c5.bin   4080x3060 b10   13.96 ms    895 MP/s
+f03_c3.bin   4080x3060 b10    7.56 ms   1651 MP/s
+f03_c5.bin   4080x3060 b10   13.88 ms    899 MP/s
+f04_c3.bin   8192x6144 b16   39.88 ms   1262 MP/s
+f04_c5.bin   8192x6144 b16   63.96 ms    787 MP/s
+f05_c3.bin   8192x6144 b16   34.91 ms   1442 MP/s
+f05_c5.bin   8192x6144 b16   65.46 ms    769 MP/s
+f06_c3.bin   4096x3072 b16    9.81 ms   1282 MP/s
+f06_c5.bin   4096x3072 b16   14.40 ms    874 MP/s
+f07_c3.bin   4096x3072 b16   10.14 ms   1240 MP/s
+f07_c5.bin   4096x3072 b16   15.31 ms    822 MP/s
+codec 3 mean 15.26 ms, 1372 MP/s (threads 4, 8 frames)
+codec 5 mean 25.82 ms, 810 MP/s (threads 4, 8 frames)
+ALL OK

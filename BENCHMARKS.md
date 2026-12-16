@@ -9,6 +9,7 @@ CRAW is built to be measured, not just claimed. Every figure on this page links 
 | **Beats JPEG XL, losslessly** | CRAW Dense is **5.7 % smaller than JPEG XL effort 3** and smaller than efforts 2 and 3 on **16 of 16 real frames** (and than effort 7 on 14 of 16). It's also 21.9 % smaller than Live and 10.9 % smaller than Compact. | [Dense, 2026-12-10](results/dense-20261210/README.md) |
 | **Recording headroom on a phone** | CRAW Live encodes at **1426 MP/s** and recorded 12.5 MP frames at **103 fps without a single drop**. Dense records lossless at **691 MP/s**, up to 39 fps of 12.5 MP frames without drops. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
 | **Decodes inside a 20 ms frame** | A 12.5 MP 10-bit frame decodes in **5.6 ms (Live)** and **16.5 ms (Dense)** on 4 phone threads. That's **1.7–2.5× faster** for Live than before the 2026-12-15 decoder. | [Decoding, 2026-12-15](results/decode-20261215/README.md) |
+| **Real-time encoding** | On 4 phone threads a 12.5 MP 10-bit frame encodes as Live in **6.9 ms (1805 MP/s, +43 %)**, and as lossless Dense in **12.7 ms (+19 %)**, faster than Dense decodes. 16-bit Live is **2.5× faster** at any thread count. Every file is byte-identical to before. | [Encoding, 2026-12-16](results/encode-20261216/README.md) |
 | **Smaller still, when lossy is fine** | Live VL keeps error below the sensor's own noise and saves **15–59 %** over lossless, with the most at high ISO, where noise costs the most bits. | [Live VL, 2026-12-10](results/codec6-20261210/README.md) |
 | **Picks the right codec for you** | CRAW Auto measures the device and chooses: lossless Dense for 12.5 MP at 30 fps, and Live at 60 fps, using at most 80 % of the measured speed. | [CRAW Auto, 2026-12-10](results/auto-20261210/README.md) |
 
@@ -64,6 +65,9 @@ effort 3 on 16 of 16 frames from one phone, all near ISO 50.
 
 Decoding speed: [2026-12-15 results](results/decode-20261215/README.md): codecs 3
 and 5 on one phone, before and after the 2026-12-15 decoder change.
+
+Encoding speed: [2026-12-16 results](results/encode-20261216/README.md): codecs 3
+and 5 on one phone, before and after the 2026-12-16 encoder change.
 
 Codec 6: [2026-12-10 results](results/codec6-20261210/README.md). Never list its
 sizes beside lossless ones without saying that it is lossy.
